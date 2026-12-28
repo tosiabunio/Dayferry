@@ -60,9 +60,13 @@ Install Dayferry from your browser. Swipe across empty space to change days,
 or hold a task to drag it. Turn on **Swipe tasks on mobile** in Preferences
 to move a task to tomorrow with a right swipe or send it to Trash with a left swipe.
 
-| Today | Calendar | Search |
-| :---: | :---: | :---: |
-| ![Today’s tasks grouped under two headings](docs/screenshots/today.png) | ![Month picker with weekends and labeled dates](docs/screenshots/calendar.png) | ![Matches for Nina in tasks and notes, grouped by date](docs/screenshots/search.png) |
+| Today | Lists |
+| :---: | :---: |
+| ![Today’s tasks grouped under two headings](docs/screenshots/today.png) | ![Weekend ideas, groceries and reading lists, each with its own Add a to-do field](docs/screenshots/lists.png) |
+
+| Calendar | Search |
+| :---: | :---: |
+| ![Month picker with weekends and labeled dates](docs/screenshots/calendar.png) | ![Matches for Nina in tasks and notes, grouped by date](docs/screenshots/search.png) |
 
 **Offline work.** Open your board online first. The built app caches loaded days
 within 60 days of today and queues edits until you reconnect. To test offline
