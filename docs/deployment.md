@@ -87,7 +87,8 @@ curl -fsS https://planner.example.com/api/health
 curl -sS -o /dev/null -w '%{http_code}\n' https://planner.example.com/api/export
 ```
 
-Allow time for the first build and certificate issuance. The health endpoint
+Allow time for the first build and certificate issuance. Retry the checks once
+`docker compose ps` shows the app as healthy. The health endpoint
 should return `"ok":true` and a schema version. The unauthenticated export
 request should return **401**. Open the site, sign in, create a task and
 confirm it survives a page reload and `docker compose restart app`.
@@ -100,8 +101,8 @@ Build the repository's [Dockerfile](../Dockerfile) with the repository root as t
 build context. For a provider that accepts images, build and push the image to
 a registry you control. No GitHub Actions configuration is required.
 
-1. Supply the four settings from step 3 beginning with `PUBLIC_URL` through
-   `GOOGLE_CLIENT_SECRET` using the host's environment and secret settings.
+1. Set `PUBLIC_URL`, `ALLOWED_EMAIL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
+   using the host’s environment and secret settings.
 2. Set `APP_ENV=production`, `DEV_SIGN_IN=false` and `DATABASE_PATH=/data/dayferry.db`.
    Attach a persistent writable volume at `/data`. Run one replica and stop the
    previous replica before starting a replacement.
@@ -122,8 +123,8 @@ ports:
 docker compose up -d --build app
 ```
 
-Forward the hostname to `http://127.0.0.1:3000`. Keep selecting `app` on upgrades
-so the bundled proxy stays off.
+Forward the hostname to `http://127.0.0.1:3000`. Use `docker compose up -d --build app` instead of the full-stack command on
+every upgrade so the bundled proxy stays off.
 
 ## Upgrade
 

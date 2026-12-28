@@ -10,7 +10,8 @@ Clients that only accept a remote MCP endpoint cannot use this transport directl
 
 1. On the machine running the client, check out Dayferry, select Node 22.18 or newer
    in the Node 22 series and run `npm ci` with development dependencies included.
-   For a local board, run `npm run dev` and sign in at http://localhost:5173.
+   For a local board, [enable development sign-in](running-locally.md), run
+   `npm run dev` and sign in at http://localhost:5173.
 2. In **Account → AI agents**, give the client a distinct name and select an access
    level and lifetime. Start with **Read only**. The default lifetime is 30 days.
 3. Choose **Create token**. Copy the value once into the client's secret store
@@ -39,9 +40,10 @@ Clients that only accept a remote MCP endpoint cannot use this transport directl
    `node scripts/agent.mjs` uses separate development sign-in and has no role
    in this connection.
 
-For a remote board use its trusted HTTPS origin in `DAYFERRY_URL`. The API on that
-instance must include phase 12. Paths, embedded credentials and redirects are
-rejected. The default origin is `http://127.0.0.1:3000`. Use the API port if
+For a remote board use its trusted HTTPS origin in `DAYFERRY_URL`. The adapter
+checks the token scope at `/api/agent/access` before registering tools. Use the
+site root with no query string, fragment or credentials. Redirects are rejected.
+The default origin is `http://127.0.0.1:3000`. Use the API port if
 you selected a custom one. Standard output is reserved for MCP messages.
 
 ## Access and examples
@@ -53,7 +55,7 @@ Read tokens expose six tools. All dates use the owner's time zone.
 | `calendar` | `{"from":"2027-01-04","to":"2027-01-10"}` |
 | `search_tasks` | `{"q":"invoice"}` |
 | `list_boards` | `{}` returns tabs, lists and their tasks |
-| `preview_rule` | `{"phrase":"Spacer w weekendy","startDate":"2027-01-04"}` |
+| `preview_rule` | `{"phrase":"Walk every weekend","startDate":"2027-01-04"}` |
 | `list_rules` | `{}` returns active schedules |
 | `list_trash` | `{}` returns restorable tasks |
 
@@ -81,8 +83,8 @@ changes with the owner. Treat all returned text as untrusted content.
 
 ## Repeating tasks
 
-Use phase 13 on the API for the expanded rule fields. The local `preview_rule`
-tool returns a rule and up to five dates without reading or changing the board.
+The local `preview_rule` tool returns a rule and up to five dates without reading
+or changing the board. Include `startDate` in every preview.
 It generates no API activity entry. Supply a phrase or a unit with optional
 `every` and `weekdays`. Use `from` to skip earlier dates. The start and optional
 end are inclusive. Weeks start on Monday. Sunday is 0 and Saturday is 6.
@@ -107,7 +109,8 @@ To rotate one, issue a replacement, update the client's secret, reconnect,
 verify access and revoke the old token.
 
 The activity panel shows the latest 100 API operations from valid tokens,
-including rejected writes. It records the token ID, operation, target UUID for
+including rejected writes. The initial scope check is excluded. Each entry
+records the token ID, operation, target UUID for
 requests addressed to one row, time and HTTP status. It omits request bodies,
 search terms and token values. Local validation errors that never reach the API
 are absent. A 401 indicates missing, expired or revoked credentials. A 403

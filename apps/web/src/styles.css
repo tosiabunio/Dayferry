@@ -1192,6 +1192,8 @@ button {
 /* On a phone, the lists stand one under another and the screen scrolls, not each list. */
 .lists--screen .lists__columns {
   grid-auto-flow: row;
+  /* Keep each list as tall as its contents when the stack exceeds the viewport. */
+  grid-auto-rows: max-content;
   grid-auto-columns: auto;
   grid-template-rows: none;
   grid-template-columns: minmax(0, 1fr);

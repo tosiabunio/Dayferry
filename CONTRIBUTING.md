@@ -11,6 +11,9 @@ npx playwright install chromium
 npm run build && npm run test:e2e
 ```
 
+Write documentation in English and use the English UI for screenshots. See
+[Translating Dayferry](docs/localization.md) for application languages.
+
 Open a pull request with a short description of the behavior change and how you tested it.
 Include a regression test for bug fixes. Check desktop and mobile layouts for UI changes.
 Use a new numbered SQL migration for schema changes. Keep previous backups importable.

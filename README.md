@@ -2,7 +2,7 @@
 
 **A self-hosted planner for one person, across all your devices.**
 
-[Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md) · [Polski](README.pl.md)
+[Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md)
 
 Each day gets a column. Drag a task to Friday, or leave it on today's list.
 If you don't finish it, Dayferry carries it forward automatically.
@@ -23,8 +23,10 @@ cp .env.example .env
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173) and choose **Sign in for development**.
-Press **N** to add your first task, **T** to return to today or **?** for shortcuts.
+Open [localhost:5173](http://localhost:5173). Select **English** if needed, then
+choose **Sign in for development**.
+Press **N** to focus today’s input, type a task and press **Enter** to save.
+Use **T** to return to the home view or **?** for shortcuts.
 Keep development sign-in on your own machine.
 
 **Running on a server?** Follow the [self-hosting guide](docs/deployment.md) to set up
@@ -47,7 +49,7 @@ use persistent storage and limit Google sign-in to your email address.
 ![A swim every Tuesday and Thursday with a shared packing reminder and the next five dates](docs/screenshots/repeat.png)
 
 The parser understands both English and Polish, regardless of the interface language.
-Try `Read every weekday` or `Kwiaty co 3 dni`. Start the title with a backslash
+Try `Read every weekday` or `Water plants every 3 days`. Start the title with a backslash
 (`\`) to keep the wording literal.
 
 </details>
@@ -62,8 +64,9 @@ to move a task to tomorrow with a right swipe or send it to Trash with a left sw
 | :---: | :---: | :---: |
 | ![Today’s tasks grouped under two headings](docs/screenshots/today.png) | ![Month picker with weekends and labeled dates](docs/screenshots/calendar.png) | ![Matches for Nina in tasks and notes, grouped by date](docs/screenshots/search.png) |
 
-**Offline work.** Open your board online first. The installed app keeps recently
-loaded days on your device and queues edits until you reconnect. Check pending
+**Offline work.** Open your board online first. The built app caches loaded days
+within 60 days of today and queues edits until you reconnect. To test offline
+reloads locally, [serve the production build](docs/running-locally.md#serve-the-built-app). Check pending
 changes under **Account → Sync and import** before switching devices.
 
 **Language.** Dayferry follows your browser's preferred languages. Choose English
@@ -86,4 +89,4 @@ Dayferry uses React and Vite in [apps/web](apps/web), Fastify and SQLite in
 The [Playwright suite](e2e) covers desktop and mobile browsers.
 
 [Local configuration](docs/running-locally.md) · [Contributing and tests](CONTRIBUTING.md) ·
-[Add a language](docs/localization.md) · [Design notes](PLAN.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+[Add a language](docs/localization.md) · [Architecture](docs/architecture.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

@@ -16,9 +16,12 @@ Open tabs follow changes. Both catalogs ship with the application for offline us
    [English pack](../apps/web/src/locales/en.ts) defines the required functions.
 3. Import the pack and its messages into [i18n.ts](../apps/web/src/i18n.ts).
    Add a property to `languages` like `de: { ...german, messages: germanMessages }`.
-   Both language menus use this registry. TypeScript checks the keys.
+   Both language menus use this registry. The type of `Message` comes from
+   the keys of the Polish catalog. Add new English source keys there first,
+   then supply a translation in each additional catalog.
 4. Add examples for the new locale in [the unit tests](../apps/web/test/i18n.test.ts)
-   and [browser tests](../e2e/language.spec.ts). Check the narrowest phone layout,
+   and [browser tests](../e2e/language.spec.ts). Update language fallback tests
+   if the new locale was previously used as an unsupported example. Check the narrowest phone layout,
    accessible names, dates, plurals and an offline reload.
 
 Use `msg('Delete “{0}”', title)` for interface text. Pass task names, notes and

@@ -1,5 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addDays, addTodo, answered, column, signIn, textsOn, today, unique } from './helpers.ts';
+import {
+  addDays,
+  addTodo,
+  answered,
+  column,
+  newTodo,
+  signIn,
+  textsOn,
+  today,
+  unique,
+} from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -173,6 +183,51 @@ test.describe('with a mouse', () => {
 
 test.describe('by touch', () => {
   test.skip(({ isMobile }) => !isMobile, 'Only phones have a touchscreen here.');
+
+  async function checkListSpacing(page: Page, count: number) {
+    const panel = page.getByRole('tabpanel');
+    await page.evaluate(() => document.fonts.ready);
+    const gaps = await panel.locator('section[data-list]').evaluateAll((lists) =>
+      lists.map((list) => {
+        const input = list.querySelector('input.todo__input')!.getBoundingClientRect();
+        // The last input must also clear the button for adding another list.
+        const next = list
+          .nextElementSibling!.querySelector('header, button')!
+          .getBoundingClientRect();
+        return next.top - input.bottom;
+      }),
+    );
+    expect(gaps).toHaveLength(count);
+    expect(Math.min(...gaps), `Gaps below task inputs: ${gaps.join(', ')}`).toBeGreaterThan(0);
+  }
+
+  test('empty lists keep their task inputs clear of following headings on a short screen', async ({
+    page,
+  }, info) => {
+    await showLists(page, true);
+    await addTab(page, unique('Empty', info));
+    for (const name of ['Books', 'Films', 'Music', 'Trips']) await addList(page, name);
+    await page.setViewportSize({ width: 360, height: 420 });
+    await checkListSpacing(page, 4);
+  });
+
+  test('wrapped tasks push later lists down and their inputs remain tappable', async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 320, height: 540 });
+    await showLists(page, true);
+    await addTab(page, unique('Plans', info));
+    const first = await addList(page, 'Projects');
+    const middle = await addList(page, 'Ideas');
+    const last = await addList(page, 'Someday');
+    const text = 'Take the train to the coast and find a place to stay for the weekend. ';
+    await addTodo(page, first, text.repeat(2).trim());
+    await addTodo(page, middle, text.trim());
+    await checkListSpacing(page, 3);
+    await newTodo(last).tap();
+    await expect(newTodo(last)).toBeFocused();
+    await expect(newTodo(last)).toBeInViewport();
+  });
 
   /** One finger on the screen, through the browser's DevTools protocol. */
   async function finger(page: Page) {

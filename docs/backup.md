@@ -1,7 +1,8 @@
 # Back up and restore Dayferry
 
-Use a SQLite backup to recover a whole instance. To transfer selected missing
-records between installations, use [JSON import and export](guide.md#sync-and-import).
+Use a SQLite backup to restore board data, sessions and agent access.
+Keep the deployment configuration and OAuth credentials separately.
+To add missing records from another installation, use [JSON import and export](guide.md#sync-and-import).
 JSON exports leave out sessions, agent tokens and agent activity.
 
 The examples below use the [Compose installation](deployment.md). Run them
