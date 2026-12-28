@@ -106,6 +106,7 @@ test.describe('on a phone', () => {
 });
 
 test('highlights can be set, cleared and undone', async ({ page }, info) => {
+  const plain = await addTodo(page, today(page), unique('Plain', info));
   const text = unique('Highlight', info);
   const row = await addTodo(page, today(page), text);
   await startEditing(row, text);
@@ -123,6 +124,12 @@ test('highlights can be set, cleared and undone', async ({ page }, info) => {
     return ring.getBoundingClientRect().left - el.getBoundingClientRect().left - stripe;
   });
   expect(gap).toBeGreaterThanOrEqual(4);
+  const left = (locator: Locator) => locator.evaluate((el) => el.getBoundingClientRect().left);
+  const ringLeft = await left(plain.locator('.todo__circle'));
+  await expect.poll(() => left(row.locator('.todo__circle'))).toBe(ringLeft);
+  expect(await left(row.locator('.todo__text'))).toBe(
+    await left(today(page).locator('.todo__input')),
+  );
   const dialog = await openDetails(page, row, text);
   await expect(dialog.getByRole('button', { name: 'Blue' })).toHaveAttribute(
     'aria-pressed',
@@ -131,6 +138,7 @@ test('highlights can be set, cleared and undone', async ({ page }, info) => {
   await dialog.getByRole('button', { name: 'No highlight' }).click();
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(row).not.toHaveAttribute('data-highlight');
+  expect(await left(row.locator('.todo__circle'))).toBe(ringLeft);
   await page.keyboard.press('ControlOrMeta+z');
   await expect(row).toHaveAttribute('data-highlight', 'blue');
 });

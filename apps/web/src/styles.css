@@ -531,6 +531,9 @@ button {
 }
 
 .todo {
+  /* Leave room for the inset stripe and the check button's negative margin. */
+  --stripe-width: 3px;
+  padding-left: calc(var(--stripe-width) + 5px);
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -2710,9 +2713,6 @@ kbd + kbd {
   --mark: #49b485;
 }
 .todo[data-highlight] {
-  /* Leave room for the inset stripe and the check button's negative margin. */
-  --stripe-width: 3px;
-  padding-left: calc(var(--stripe-width) + 5px);
   background: color-mix(in srgb, var(--mark) 15%, transparent);
   box-shadow: inset var(--stripe-width) 0 var(--mark);
 }
