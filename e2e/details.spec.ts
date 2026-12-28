@@ -117,6 +117,12 @@ test('highlights can be set, cleared and undone', async ({ page }, info) => {
     .click();
   await saved;
   await expect(row).toHaveAttribute('data-highlight', 'blue');
+  const gap = await row.evaluate((el) => {
+    const ring = el.querySelector('.todo__circle')!;
+    const stripe = parseFloat(getComputedStyle(el).getPropertyValue('--stripe-width'));
+    return ring.getBoundingClientRect().left - el.getBoundingClientRect().left - stripe;
+  });
+  expect(gap).toBeGreaterThanOrEqual(4);
   const dialog = await openDetails(page, row, text);
   await expect(dialog.getByRole('button', { name: 'Blue' })).toHaveAttribute(
     'aria-pressed',
