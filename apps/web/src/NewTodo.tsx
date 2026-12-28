@@ -1,3 +1,4 @@
+import { formatShortcut } from './FormatBar.tsx';
 import { msg, pack } from './i18n.ts';
 import { TODO_TEXT_MAX, parseRepeatText } from '@dayferry/domain';
 import { useState, type Ref } from 'react';
@@ -41,6 +42,7 @@ export function NewTodo({
           autoComplete="off"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
+            if (formatShortcut(e, setText)) return;
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
               e.preventDefault();
               add();

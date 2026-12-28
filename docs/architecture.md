@@ -108,6 +108,12 @@ IDs and recurring occurrences are preserved. [JSON exports](../apps/api/src/expo
 omit sessions, agent tokens and activity. Use a [SQLite backup](backup.md) for
 full recovery.
 
+The [CSV endpoint](../apps/api/src/routes/export.ts) reads the same snapshot as
+JSON. It includes saved, non-deleted tasks and computes positions within each
+day or list. It does not generate future occurrences. The [CSV writer](../apps/api/src/csv.ts)
+quotes embedded newlines and prefixes potential spreadsheet formulas with an
+apostrophe.
+
 ## Testing changes
 
 - Test date boundaries and ordering with [domain tests](../packages/domain/test).

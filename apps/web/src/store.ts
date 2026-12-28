@@ -20,6 +20,7 @@ import {
   parseRepeatText,
   nextOccurrences,
   todayIn,
+  type Highlight,
   type CalendarDate,
   type ChangeEvent,
   type DaysResponse,
@@ -108,6 +109,7 @@ function sortLists(lists: List[], tabs: readonly Tab[]): List[] {
 
 /** What a repeating to-do is made of, as the dialog fills it in. */
 export interface RuleInput {
+  highlight?: Highlight | null;
   weekdays?: number[];
   notes?: string;
   anchorDay?: number | null;
@@ -609,6 +611,7 @@ export class BoardStore {
     if (text === '') return this.remove(id);
     const next: Todo = { ...current, updatedAt: new Date().toISOString() };
     if (text !== undefined) next.text = text;
+    if (patch.highlight !== undefined) next.highlight = patch.highlight;
     if (patch.notes !== undefined) next.notes = patch.notes;
     if (patch.done !== undefined) {
       next.done = patch.done;
@@ -619,6 +622,10 @@ export class BoardStore {
     if (next.text !== current.text) {
       body.text = next.text;
       prior.text = current.text;
+    }
+    if (next.highlight !== current.highlight) {
+      body.highlight = next.highlight ?? null;
+      prior.highlight = current.highlight ?? null;
     }
     if (next.notes !== current.notes) {
       body.notes = next.notes;
@@ -900,6 +907,14 @@ export class BoardStore {
     this.send(id, changes.moveList(id, { tabId: list.tabId, after: afterId }));
   }
 
+  moveListToTab(id: string, tabId: string): void {
+    const list = this.state.lists.find((l) => l.id === id);
+    if (!list || list.tabId === tabId || !this.state.tabs?.some((t) => t.id === tabId)) return;
+    const last = listsOf(this.state.lists, tabId).at(-1);
+    this.putRows([{ ...list, tabId, position: positionAfter(last?.position ?? null) }]);
+    this.send(id, changes.moveList(id, { tabId, after: last?.id ?? null }));
+  }
+
   /** Deletes a list and the to-dos in it. */
   deleteList(id: string): void {
     this.dropRows(
@@ -939,6 +954,8 @@ export class BoardStore {
       if (!text) return;
       if (text !== rule.text) body.text = text;
     }
+    if (input.highlight !== undefined && input.highlight !== (rule.highlight ?? null))
+      body.highlight = input.highlight;
     if (input.notes !== undefined && input.notes !== (rule.notes ?? '')) body.notes = input.notes;
     if (input.weekdays !== undefined && input.weekdays.join() !== (rule.weekdays ?? []).join())
       body.weekdays = input.weekdays;

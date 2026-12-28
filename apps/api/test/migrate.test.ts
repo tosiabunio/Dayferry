@@ -102,7 +102,7 @@ it('upgrades a populated phase 11 database without changing tasks or issuing tok
     db.prepare(
       "INSERT INTO todos(id,text,day,position,created_at,updated_at) VALUES(?,'Keep','2026-12-08','a0',?,?)",
     ).run(randomUUID(), now, now);
-    const before = db.prepare('SELECT * FROM todos').all();
+    const before = db.prepare<[], Record<string, unknown>>('SELECT * FROM todos').all();
     db.prepare(
       "INSERT INTO recurring_rules(id,text,unit,every,start_date,created_at,updated_at) VALUES(?,'Read','week',2,'2026-12-08',?,?)",
     ).run(randomUUID(), now, now);
@@ -110,6 +110,7 @@ it('upgrades a populated phase 11 database without changing tasks or issuing tok
       '0005_agent_access',
       '0006_repeating_tasks',
       '0007_calendar',
+      '0008_highlights',
     ]);
     expect(db.prepare('SELECT * FROM recurring_rules').get()).toMatchObject({
       text: 'Read',
@@ -118,7 +119,9 @@ it('upgrades a populated phase 11 database without changing tasks or issuing tok
       weekdays: '[]',
       anchor_day: null,
     });
-    expect(db.prepare('SELECT * FROM todos').all()).toEqual(before);
+    expect(db.prepare('SELECT * FROM todos').all()).toEqual(
+      before.map((row) => ({ ...row, highlight: null })),
+    );
     expect(db.prepare('SELECT * FROM agent_tokens').all()).toEqual([]);
     expect(db.prepare('SELECT * FROM agent_history').all()).toEqual([]);
     expect(db.pragma('foreign_key_check')).toEqual([]);

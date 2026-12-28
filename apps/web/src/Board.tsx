@@ -563,7 +563,11 @@ export function Board({
               const { rule, task } = editing;
               if (!rule) store.addRule(input, task?.id);
               else if (scope === 'one' && task)
-                store.update(task.id, { text: input.text, notes: input.notes ?? '' });
+                store.update(task.id, {
+                  text: input.text,
+                  notes: input.notes ?? '',
+                  highlight: input.highlight ?? null,
+                });
               else
                 store.updateRule(
                   rule.id,
@@ -590,6 +594,15 @@ export function Board({
               if (rule === undefined) return;
               setDetailsId(null);
               setEditing({ task, rule });
+            }}
+            today={today}
+            tabs={state.tabs ?? []}
+            lists={state.lists}
+            onDestination={(place) => {
+              store.move(details.id, place, null);
+              setDetailsId(null);
+              const moved = store.getState().todos.get(details.id);
+              if (moved) jumpTo(moved);
             }}
             onMove={() => setCalendar({ day: details.day ?? today, moveId: details.id })}
             todo={details}

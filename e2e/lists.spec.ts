@@ -7,6 +7,7 @@ import {
   columns,
   newTodo,
   signIn,
+  startEditing,
   textsOn,
   today,
   unique,
@@ -354,4 +355,36 @@ test('a tab added on one device shows on another without a reload', async ({
   await addTab(other, name);
   await expect(page.getByRole('tab', { name })).toBeAttached();
   await other.close();
+});
+
+test('moves a populated list between tabs and a task to another list', async ({
+  page,
+  isMobile,
+}, info) => {
+  await showLists(page, isMobile);
+  const target = unique('Target', info),
+    name = unique('Move', info),
+    text = unique('Car', info),
+    dest = unique('Books', info);
+  await addTab(page, target);
+  const other = await addList(page, dest);
+  await addTab(page, unique('Source', info));
+  const list = await addList(page, name);
+  const row = await addTodo(page, list, text);
+  await list.getByRole('button', { name: 'More for “' + name + '”' }).click();
+  await page.getByRole('menuitem', { name: 'Move to tab' }).click();
+  const moved = answered(page, 'POST', /\/move$/);
+  await page
+    .getByRole('dialog', { name: 'Move to tab' })
+    .getByRole('button', { name: target })
+    .click();
+  await moved;
+  await page.reload();
+  await showLists(page, isMobile);
+  await expect(page.getByRole('tab', { name: target })).toHaveAttribute('aria-selected', 'true');
+  await startEditing(row, text);
+  await list.getByRole('button', { name: 'Open “' + text + '”' }).click();
+  await page.getByRole('combobox', { name: 'Move to list' }).selectOption({ label: dest });
+  await expect(other).toContainText(text);
+  await expect(list).not.toContainText(text);
 });

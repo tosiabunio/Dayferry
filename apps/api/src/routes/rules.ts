@@ -1,6 +1,7 @@
 import { EVERY_MAX, RECURRENCE_UNITS, todayIn, type Rule } from '@dayferry/domain';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { highlight } from '../highlight.ts';
 import { sourceOf } from '../events.ts';
 import { calendarDate, changedAt, idParam, parse, todoText, repeatDays, uuid } from '../input.ts';
 import { createRule, deleteRule, listRules, ruleExists, updateRule } from '../rules.ts';
@@ -12,6 +13,7 @@ const every = z.int().min(1).max(EVERY_MAX);
 const createBody = z.strictObject({
   id: uuid.optional(),
   sourceTodoId: uuid.optional(),
+  highlight,
   notes: z.string().max(50000).optional(),
   weekdays: repeatDays.optional(),
   text: todoText,
@@ -24,6 +26,7 @@ const createBody = z.strictObject({
 const updateBody = z
   .strictObject({
     text: todoText.optional(),
+    highlight,
     notes: z.string().max(50000).optional(),
     weekdays: repeatDays.optional(),
     scope: z.enum(['all', 'future']).optional(),

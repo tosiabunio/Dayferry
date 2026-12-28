@@ -4,6 +4,7 @@ import {
   nextOccurrences,
   occurrences,
   positionAfter,
+  type Highlight,
   type CalendarDate,
   type RecurrenceUnit,
   type Rule,
@@ -31,6 +32,7 @@ export interface RuleRow {
   text: string;
   unit: RecurrenceUnit;
   every: number;
+  highlight: Highlight | null;
   notes: string;
   weekdays: string;
   anchor_day: number | null;
@@ -47,6 +49,7 @@ export const toRule = (row: RuleRow): Rule => ({
   text: row.text,
   unit: row.unit,
   every: row.every,
+  highlight: row.highlight,
   notes: row.notes,
   weekdays: JSON.parse(row.weekdays) as number[],
   anchorDay: row.anchor_day,
@@ -100,14 +103,25 @@ function addInstances(db: Db, rule: Rule, dates: CalendarDate[], at: string): Ca
       ORDER BY position DESC, created_at DESC, id DESC LIMIT 1`,
   );
   const insert = db.prepare(
-    `INSERT INTO todos (id, text, day, position, rule_id, occurrence, created_at, updated_at, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO todos (id, text, day, position, rule_id, occurrence, created_at, updated_at, notes, highlight)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const added: CalendarDate[] = [];
   for (const day of dates) {
     if (exists.get(rule.id, day)) continue;
     const position = positionAfter(last.get(day)?.position ?? null);
-    insert.run(randomUUID(), rule.text, day, position, rule.id, day, at, at, rule.notes ?? '');
+    insert.run(
+      randomUUID(),
+      rule.text,
+      day,
+      position,
+      rule.id,
+      day,
+      at,
+      at,
+      rule.notes ?? '',
+      rule.highlight ?? null,
+    );
     added.push(day);
   }
   return added;
@@ -120,12 +134,15 @@ function addInstances(db: Db, rule: Rule, dates: CalendarDate[], at: string): Ca
  */
 function untouched(db: Db, rule: Rule, today: CalendarDate): { id: string; occurrence: string }[] {
   return db
-    .prepare<[string, string, string, string], { id: string; occurrence: string }>(
+    .prepare<
+      [string, string, string, string, Highlight | null],
+      { id: string; occurrence: string }
+    >(
       `SELECT id, occurrence FROM todos
         WHERE rule_id = ? AND occurrence >= ? AND text = ?
-          AND deleted_at IS NULL AND done = 0 AND notes = ? AND day = occurrence`,
+          AND deleted_at IS NULL AND done = 0 AND notes = ? AND highlight IS ? AND day = occurrence`,
     )
-    .all(rule.id, today, rule.text, rule.notes ?? '');
+    .all(rule.id, today, rule.text, rule.notes ?? '', rule.highlight ?? null);
 }
 
 /**
@@ -156,6 +173,7 @@ export function generateInstances(
 }
 
 export interface RuleInput {
+  highlight?: Highlight | null | undefined;
   notes?: string | undefined;
   weekdays?: number[] | undefined;
   text: string;
@@ -203,8 +221,8 @@ export function createRule(
       if (source?.ruleId) throw conflict('This task already repeats.');
       db.prepare(
         `INSERT INTO recurring_rules
-           (id,text,unit,every,start_date,end_date,created_at,updated_at,notes,weekdays)
-         VALUES (?,?,?,?,?,?,?,?,?,?)`,
+           (id,text,unit,every,start_date,end_date,created_at,updated_at,notes,weekdays,highlight)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
       ).run(
         id,
         input.text,
@@ -216,6 +234,7 @@ export function createRule(
         at,
         input.notes ?? source?.notes ?? '',
         JSON.stringify(input.weekdays ?? []),
+        input.highlight === undefined ? (source?.highlight ?? null) : input.highlight,
       );
       const rule = getRule(db, id);
       const until = generatedUntil(db);
@@ -233,8 +252,19 @@ export function createRule(
         const position =
           source.day === first ? source.position : positionAfter(last?.position ?? null);
         db.prepare(
-          `UPDATE todos SET rule_id=?,occurrence=?,day=?,list_id=NULL,position=?,text=?,notes=?,updated_at=?,edited_at=?,rolled_from=NULL WHERE id=?`,
-        ).run(id, first, first, position, rule.text, rule.notes, at, editedAt ?? at, source.id);
+          `UPDATE todos SET rule_id=?,occurrence=?,day=?,list_id=NULL,position=?,text=?,notes=?,highlight=?,updated_at=?,edited_at=?,rolled_from=NULL WHERE id=?`,
+        ).run(
+          id,
+          first,
+          first,
+          position,
+          rule.text,
+          rule.notes,
+          rule.highlight,
+          at,
+          editedAt ?? at,
+          source.id,
+        );
       }
       if (until)
         for (const d of addInstances(db, rule, occurrences(rule, today, until), at)) changed.add(d);
@@ -255,8 +285,8 @@ function split(db: Db, old: Rule, from: string, id: string, at: string) {
   const before = addDays(from, -1);
   db.prepare(
     `INSERT INTO recurring_rules
-    (id,text,unit,every,start_date,end_date,created_at,updated_at,notes,weekdays,anchor_day,split_from)
-    SELECT ?,text,unit,every,?,end_date,?,?,notes,weekdays,anchor_day,id FROM recurring_rules WHERE id=?`,
+    (id,text,unit,every,start_date,end_date,created_at,updated_at,notes,weekdays,anchor_day,highlight,split_from)
+    SELECT ?,text,unit,every,?,end_date,?,?,notes,weekdays,anchor_day,highlight,id FROM recurring_rules WHERE id=?`,
   ).run(id, from, at, at, old.id);
   db.prepare('UPDATE recurring_rules SET end_date=?,updated_at=? WHERE id=?').run(
     before,
@@ -305,6 +335,7 @@ export function updateRule(db: Db, id: string, patch: ScopedPatch, today: Calend
       const unit = patch.unit ?? old.unit;
       const next: RuleInput = {
         text: patch.text ?? old.text,
+        highlight: patch.highlight === undefined ? old.highlight : patch.highlight,
         notes: patch.notes ?? old.notes ?? '',
         weekdays: patch.weekdays ?? (unit === 'week' ? old.weekdays : []),
         unit,
@@ -320,7 +351,7 @@ export function updateRule(db: Db, id: string, patch: ScopedPatch, today: Calend
           ? (old.anchorDay ?? (from ? dateParts(old.startDate)[2] : null))
           : null;
       db.prepare(
-        `UPDATE recurring_rules SET text=?,notes=?,weekdays=?,unit=?,every=?,start_date=?,end_date=?,updated_at=?,anchor_day=? WHERE id=?`,
+        `UPDATE recurring_rules SET text=?,notes=?,weekdays=?,unit=?,every=?,start_date=?,end_date=?,updated_at=?,anchor_day=?,highlight=? WHERE id=?`,
       ).run(
         next.text,
         next.notes,
@@ -331,6 +362,7 @@ export function updateRule(db: Db, id: string, patch: ScopedPatch, today: Calend
         next.endDate,
         at,
         anchor,
+        next.highlight ?? null,
         target,
       );
       const rule = getRule(db, target);
@@ -338,13 +370,19 @@ export function updateRule(db: Db, id: string, patch: ScopedPatch, today: Calend
         throw badRequest('No date matches this schedule.');
       const until = generatedUntil(db);
       const wanted = until ? occurrences(rule, today, until) : [];
-      const retext = db.prepare('UPDATE todos SET text=?,notes=?,updated_at=? WHERE id=?');
+      const retext = db.prepare(
+        'UPDATE todos SET text=?,notes=?,highlight=?,updated_at=? WHERE id=?',
+      );
       const remove = db.prepare('DELETE FROM todos WHERE id=?');
       const boundary = from ?? (patch.scope === 'all' ? '0000-01-01' : today);
       for (const todo of untouched(db, { ...old, id: target }, boundary)) {
         if (!occurrences(rule, todo.occurrence, todo.occurrence).length) remove.run(todo.id);
-        else if (rule.text !== old.text || rule.notes !== old.notes)
-          retext.run(rule.text, rule.notes, at, todo.id);
+        else if (
+          rule.text !== old.text ||
+          rule.notes !== old.notes ||
+          rule.highlight !== old.highlight
+        )
+          retext.run(rule.text, rule.notes, rule.highlight, at, todo.id);
         else continue;
         days.add(todo.occurrence);
       }

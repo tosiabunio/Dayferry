@@ -24,6 +24,14 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
       ],
     },
     {
+      title: msg('Format text'),
+      keys: [
+        [[MOD + ' B'], msg('Bold')],
+        [[MOD + ' I'], msg('Italic')],
+        [[MOD + ' K'], msg('Link')],
+      ],
+    },
+    {
       title: msg('On a to-do'),
       keys: [
         [['Tab'], msg('Go to the next to-do')],

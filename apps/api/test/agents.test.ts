@@ -244,24 +244,27 @@ it('runs the SDK client against the real stdio server for lists, tasks, calendar
       ...preview.rule,
       sourceTodoId: task.id,
       notes: 'Park',
+      highlight: 'blue',
     });
+    expect(made.highlight).toBe('blue');
     const tail = await call('edit_rule', {
+      highlight: 'orange',
       id: made.id,
       scope: 'future',
       fromOccurrence: '2026-12-13',
       splitId: crypto.randomUUID(),
       notes: 'Las',
     });
-    expect(tail).toMatchObject({ notes: 'Las', weekdays: [6, 0] });
+    expect(tail).toMatchObject({ highlight: 'orange', notes: 'Las', weekdays: [6, 0] });
     await call('delete_rule', { id: tail.id });
     await call('delete_rule', { id: made.id });
     const tab = await call('create_tab', { name: 'Books' });
     const list = await call('create_list', { tabId: tab.id, name: 'Read' });
-    const todo = await call('create_task', { text: 'Dune', listId: list.id });
-    expect((await call('list_boards')).todos[0].id).toBe(todo.id);
+    const todo = await call('create_task', { text: 'Dune', listId: list.id, highlight: 'green' });
+    expect((await call('list_boards')).todos[0]).toMatchObject({ id: todo.id, highlight: 'green' });
     await call('move_task', { id: todo.id, day: '2026-12-08', after: null });
-    await call('edit_task', { id: todo.id, done: true });
-    expect((await call('calendar')).todos[0].done).toBe(true);
+    await call('edit_task', { id: todo.id, done: true, highlight: null });
+    expect((await call('calendar')).todos[0]).toMatchObject({ done: true, highlight: null });
     expect((await call('search_tasks', { q: 'Dune' })).todos[0].id).toBe(todo.id);
     await call('delete_task', { id: todo.id });
     expect((await call('list_trash'))[0].id).toBe(todo.id);

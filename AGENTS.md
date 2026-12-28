@@ -40,6 +40,10 @@ Use MCP `preview_rule` before creating a schedule from English or Polish text.
 For one occurrence use `edit_task`. For a series use `edit_rule` and verify the
 requested scope. Reuse the same `splitId` when retrying a future edit.
 
+Task and rule creation and edits accept an optional `highlight` field.
+Choose `yellow`, `orange`, `pink`, `purple`, `blue` or `green`. Send `null`
+to clear it. Omitting the field on an edit preserves the existing color.
+
 ## Changes
 
 Use `--write` for changes the user requested. Example commands use placeholder IDs.

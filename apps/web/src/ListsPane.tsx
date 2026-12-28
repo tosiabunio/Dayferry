@@ -141,6 +141,8 @@ export function ListsPane({
             <ListColumn
               key={list.id}
               list={list}
+              tabs={tabs}
+              onSelectTab={onSelectTab}
               todos={todosIn(state.todos, { listId: list.id })}
               first={i === 0}
               last={i === lists.length - 1}

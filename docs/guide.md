@@ -17,6 +17,23 @@ the series start creates a separate series. **Only this occurrence** changes one
 Shared notes apply to untouched tasks. Moved, completed and individually edited
 tasks retain their contents. Deleted occurrences stay deleted.
 
+## Organizing and formatting tasks
+
+Use the highlighter beside a task or open its details with **Shift + Enter**.
+Choose one of six colors or **No highlight**. Changing the color in details
+affects that occurrence. Use **Edit series** to change the shared highlight.
+Individually edited tasks keep their overrides.
+
+In details, choose **Today**, **Tomorrow**, **Move to date**, or **Move to list**.
+Lists are grouped by tab. To move an entire list, open its menu and choose
+**Move to tab**. The list is appended to the destination with its tasks in order.
+
+Select text in a title or note and press **Ctrl + B**, **Ctrl + I** or **Ctrl + K**
+for bold, italics or a link. On macOS use **⌘** instead of **Ctrl**. For a link,
+type the URL over the selected placeholder. The toolbar in details also supports
+headings and bullets. In notes, select several lines and choose **Checklist**
+to turn each into a checkbox. Dayferry stores the Markdown source.
+
 ## Calendar and task display
 
 Click a day header, choose a date, then open **Day labels**. Birthdays and
@@ -46,10 +63,15 @@ Open **Account → Sync and import** to check pending changes in this tab, see t
 last confirmed save recorded locally, or retry writes and refresh the board.
 Use **Download current backup** to save a server export after syncing all devices.
 
+Use **Download CSV** for a spreadsheet of saved tasks, including completed tasks.
+Each row gives the date or tab and list, position starting at 1, title, notes,
+completion status and highlight. Formula-like values receive a leading apostrophe.
+CSV excludes deleted records and recurrence rules. Use JSON for reimport.
+
 Choose a Dayferry JSON export (up to 16 MiB), then **Preview import**.
 The [importer](../apps/api/src/import.ts) accepts the current schema and older
-exports with schema versions `0004_rollover_origin`, `0005_agent_access` or
-`0006_repeating_tasks`.
+exports with schema versions `0004_rollover_origin`, `0005_agent_access`,
+`0006_repeating_tasks` or `0007_calendar`. Older tasks start without a highlight.
 
 Check the counts before choosing **Confirm import**. Dayferry adds all eligible
 missing records. It skips IDs and recurring occurrences still present on the server,

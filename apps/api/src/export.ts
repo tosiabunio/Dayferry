@@ -29,8 +29,8 @@ export function exportAll(db: Db, now: Date): ExportFile {
       ...toRule(row),
       deletedAt: row.deleted_at,
     })),
-    todos: all<TodoRow>('SELECT * FROM todos ORDER BY day IS NULL, day, list_id, position, id').map(
-      (row) => ({ ...toTodo(row), deletedAt: row.deleted_at }),
-    ),
+    todos: all<TodoRow>(
+      'SELECT * FROM todos ORDER BY day IS NULL, day, list_id, position, created_at, id',
+    ).map((row) => ({ ...toTodo(row), deletedAt: row.deleted_at })),
   };
 }

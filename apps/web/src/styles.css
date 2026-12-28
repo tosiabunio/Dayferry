@@ -730,7 +730,7 @@ button {
   }
 }
 
-/* Open and delete: shown on hover or focus with a mouse, and while editing on a phone. */
+/* Highlight, open and delete: shown on hover or focus with a mouse, and while editing on a phone. */
 .todo__actions {
   flex: none;
   display: none;
@@ -1734,8 +1734,7 @@ select.input {
 .details__notes {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   gap: 8px;
 }
 
@@ -2689,4 +2688,109 @@ kbd + kbd {
   .board--phone .topbar__controls {
     gap: 2px;
   }
+}
+
+/* Highlights tint the row lightly so the theme's text stays legible. */
+[data-highlight='yellow'] {
+  --mark: #e9b620;
+}
+[data-highlight='orange'] {
+  --mark: #e57c32;
+}
+[data-highlight='pink'] {
+  --mark: #dc6898;
+}
+[data-highlight='purple'] {
+  --mark: #a584de;
+}
+[data-highlight='blue'] {
+  --mark: #5299e7;
+}
+[data-highlight='green'] {
+  --mark: #49b485;
+}
+.todo[data-highlight] {
+  background: color-mix(in srgb, var(--mark) 15%, transparent);
+  box-shadow: inset 3px 0 var(--mark);
+}
+.todo[data-highlight] .todo__text,
+.todo[data-highlight] .todo__text a {
+  color: var(--text);
+}
+.highlights {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px;
+}
+.highlights button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: var(--mark, transparent);
+  color: var(--text);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+}
+.highlights button[data-highlight] {
+  color: #151413;
+}
+.highlights button[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.highlights button:focus-visible {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+}
+.highlight-dialog {
+  max-width: min(330px, 94vw);
+}
+.task-destinations {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.details .task-destinations .date-action {
+  margin: 0;
+}
+.task-destinations .input {
+  flex: 1 0 100%;
+  width: 100%;
+  min-width: 0;
+}
+.task-destinations button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.format-bar button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.format-bar button:hover,
+.format-bar button:focus-visible {
+  background: var(--hover);
+  color: var(--text);
+}
+.details__head + .format-bar {
+  margin-top: -8px;
 }

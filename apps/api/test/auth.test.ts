@@ -34,7 +34,7 @@ describe('sessions', () => {
     expect(res.json()).toMatchObject({
       ok: true,
       env: 'test',
-      schemaVersion: '0007_calendar',
+      schemaVersion: '0008_highlights',
     });
   });
 

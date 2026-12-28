@@ -1,6 +1,7 @@
 import { todayIn, type DaysResponse, type MoveTodoResponse, type Todo } from '@dayferry/domain';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { highlight } from '../highlight.ts';
 import { daysOf, sourceOf } from '../events.ts';
 import { calendarDate, changedAt, daysQuery, idParam, parse, todoText, uuid } from '../input.ts';
 import { rollOver } from '../rollover.ts';
@@ -28,12 +29,13 @@ const toPlace = (body: { day?: string | undefined; listId?: string | undefined }
   body.listId !== undefined ? { listId: body.listId } : { day: body.day! };
 
 const createBody = z
-  .strictObject({ id: z.uuid().optional(), ...place, text: todoText })
+  .strictObject({ id: z.uuid().optional(), ...place, highlight, text: todoText })
   .refine(onePlace, ONE_PLACE);
 
 const updateBody = z
   .strictObject({
     text: todoText.optional(),
+    highlight,
     notes: z.string().max(50_000).optional(),
     done: z.boolean().optional(),
   })
@@ -76,7 +78,12 @@ export function registerTodoRoutes(app: FastifyInstance): void {
     const again = body.id !== undefined && todoExists(db, body.id);
     const at = now();
     const edited = changedAt(req, at);
-    const todo = createTodo(db, { ...toPlace(body), id: body.id, text: body.text }, at, edited);
+    const todo = createTodo(
+      db,
+      { ...toPlace(body), id: body.id, text: body.text, highlight: body.highlight },
+      at,
+      edited,
+    );
     if (again) return todo;
     changed(req, todo, { day: body.day ?? null, listId: body.listId ?? null });
     reply.status(201);

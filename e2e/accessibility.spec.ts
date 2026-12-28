@@ -46,6 +46,12 @@ for (const theme of ['dark', 'light'] as const) {
         await done.locator('.todo__check').click();
         await saved;
       });
+      await startEditing(row, /^Edit/);
+      await row.getByRole('button', { name: /^Highlight “/ }).click();
+      const palette = page.getByRole('dialog', { name: 'Highlight' });
+      await expectAccessible(page, 'highlight palette');
+      await palette.getByRole('button', { name: 'Yellow' }).click();
+      await expect(row).toHaveAttribute('data-highlight', 'yellow');
       await expectAccessible(page, 'board');
       await today(page)
         .getByRole('button', { name: /Go to date/ })

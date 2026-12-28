@@ -1,6 +1,7 @@
 import { EVERY_MAX, RECURRENCE_UNITS, positionAfter, type ImportPreview } from '@dayferry/domain';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { highlight } from './highlight.ts';
 import type { Db } from './db.ts';
 import { badRequest, conflict } from './errors.ts';
 import { calendarDate, repeatDays, listName, settingsFields, todoText, uuid } from './input.ts';
@@ -39,6 +40,7 @@ const fileSchema = z.strictObject({
         ...base,
         text: todoText,
         unit: z.enum(RECURRENCE_UNITS),
+        highlight,
         notes: z.string().max(50000).default(''),
         weekdays: repeatDays.default([]),
         anchorDay: z.int().min(1).max(31).nullable().default(null),
@@ -59,6 +61,7 @@ const fileSchema = z.strictObject({
         ...base,
         position,
         text: todoText,
+        highlight,
         notes: z.string().max(50000),
         done: z.boolean(),
         doneAt: date.nullable(),
@@ -174,7 +177,7 @@ function insert(db: Db, rows: ReturnType<typeof additions>, now: string) {
   for (const l of rows.lists)
     list.run(l.id, l.tabId, l.name, l.position, l.createdAt, l.updatedAt, l.deletedAt);
   const rule = db.prepare(
-    'INSERT INTO recurring_rules(id,text,unit,every,start_date,end_date,created_at,updated_at,deleted_at,notes,weekdays,anchor_day) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+    'INSERT INTO recurring_rules(id,text,unit,every,start_date,end_date,created_at,updated_at,deleted_at,notes,weekdays,anchor_day,highlight) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
   );
   for (const r of rows.rules)
     rule.run(
@@ -190,9 +193,10 @@ function insert(db: Db, rows: ReturnType<typeof additions>, now: string) {
       r.notes,
       JSON.stringify(r.weekdays),
       r.anchorDay,
+      r.highlight ?? null,
     );
   const task = db.prepare(
-    'INSERT INTO todos(id,text,notes,done,done_at,day,list_id,position,rule_id,occurrence,created_at,updated_at,edited_at,deleted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    'INSERT INTO todos(id,text,notes,done,done_at,day,list_id,position,rule_id,occurrence,created_at,updated_at,edited_at,deleted_at,highlight) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
   );
   for (const t of rows.todos)
     task.run(
@@ -211,6 +215,7 @@ function insert(db: Db, rows: ReturnType<typeof additions>, now: string) {
       // A backup from a fast clock must not block later edits.
       t.updatedAt > now ? now : t.updatedAt,
       t.deletedAt,
+      t.highlight ?? null,
     );
   if (rows.rules.length) db.prepare('UPDATE settings SET generated_until = NULL WHERE id=1').run();
 }
@@ -225,9 +230,12 @@ export function importBackup(db: Db, body: unknown, apply: boolean, now: Date) {
   // Agent tokens and history are private to the server and never part of a JSON backup.
   if (
     file.schemaVersion !== currentVersion(db) &&
-    !['0004_rollover_origin', '0005_agent_access', '0006_repeating_tasks'].includes(
-      file.schemaVersion,
-    )
+    ![
+      '0004_rollover_origin',
+      '0005_agent_access',
+      '0006_repeating_tasks',
+      '0007_calendar',
+    ].includes(file.schemaVersion)
   )
     throw badRequest('Unsupported backup version.');
   validateLinks(file);

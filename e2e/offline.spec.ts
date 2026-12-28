@@ -1,6 +1,6 @@
 import type { Todo } from '@dayferry/domain';
 import { expect, test, type Page } from '@playwright/test';
-import { addTodo, answered, signIn, textsOn, today, unique } from './helpers.ts';
+import { addTodo, answered, signIn, startEditing, textsOn, today, unique } from './helpers.ts';
 
 // These tests need the service worker, which keeps the app's files for opening offline.
 test.use({ serviceWorkers: 'allow' });
@@ -191,4 +191,20 @@ test('an offline day label survives restart and merges with another device', asy
     }
     await other.close();
   }
+});
+
+test('persists an offline highlight through reload and replay', async ({ page, context }, info) => {
+  const text = unique('Offline color', info);
+  const row = await addTodo(page, today(page), text);
+  await context.setOffline(true);
+  await startEditing(row, text);
+  await row.getByRole('button', { name: 'Open “' + text + '”' }).click();
+  await page.getByRole('button', { name: 'Purple', exact: true }).click();
+  await expect(banner(page)).toContainText('1 change waits on this device');
+  await page.reload();
+  await expect(
+    today(page).locator('[data-highlight="purple"]').filter({ hasText: text }),
+  ).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(async () => (await onServer(page)).get(text)?.highlight).toBe('purple');
 });

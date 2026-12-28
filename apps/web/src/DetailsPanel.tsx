@@ -1,5 +1,16 @@
+import { FormatBar, formatShortcut } from './FormatBar.tsx';
 import { msg, locale, pack } from './i18n.ts';
-import { rowKind, TODO_TEXT_MAX, type Rule, type Todo } from '@dayferry/domain';
+import { HighlightPicker } from './HighlightPicker.tsx';
+import {
+  addDays,
+  type Tab,
+  type List,
+  type Place,
+  rowKind,
+  TODO_TEXT_MAX,
+  type Rule,
+  type Todo,
+} from '@dayferry/domain';
 import { CalendarDays, Check, Repeat, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { IconButton } from './IconButton.tsx';
@@ -48,6 +59,10 @@ export function DetailsPanel({
   where,
   rule,
   store,
+  today,
+  tabs,
+  lists,
+  onDestination,
   onMove,
   onRepeat,
   onClose,
@@ -57,6 +72,10 @@ export function DetailsPanel({
   where: string;
   rule: Rule | undefined;
   store: BoardStore;
+  today: string;
+  tabs: readonly Tab[];
+  lists: readonly List[];
+  onDestination: (place: Place) => void;
   onMove: () => void;
   onRepeat: () => void;
   onClose: () => void;
@@ -124,12 +143,29 @@ export function DetailsPanel({
       store.update(current.id, { notes: latestNotes.current });
   };
 
+  const editTitle = (text: string) => {
+    editingTitle.current = true;
+    setTitle(text);
+  };
+  const editNotes = (value: string) => {
+    notesDirty.current = true;
+    latestNotes.current = value;
+    setNotes(value);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(saveNotes, SAVE_AFTER_MS);
+  };
   const close = () => {
     saveTitle();
     saveNotes();
     onClose();
   };
 
+  const tomorrow = addDays(today, 1);
+  function move(place: Place) {
+    saveTitle();
+    saveNotes();
+    onDestination(place);
+  }
   const saving = notesDirty.current || store.isSaving(todo.id);
 
   return (
@@ -175,11 +211,9 @@ export function DetailsPanel({
               rows={1}
               maxLength={TODO_TEXT_MAX}
               aria-label={msg('To-do text')}
-              onChange={(e) => {
-                editingTitle.current = true;
-                setTitle(e.target.value);
-              }}
+              onChange={(e) => editTitle(e.target.value)}
               onKeyDown={(e) => {
+                if (formatShortcut(e, editTitle)) return;
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   e.currentTarget.blur();
@@ -188,18 +222,69 @@ export function DetailsPanel({
               onBlur={saveTitle}
             />
           </div>
-          <button
-            type="button"
-            className="date-action"
-            onClick={() => {
-              saveTitle();
-              saveNotes();
-              onMove();
-            }}
-          >
-            <CalendarDays size={16} aria-hidden="true" />
-            {msg('Move to date')}
-          </button>
+          <FormatBar field={titleRef} update={editTitle} />
+          <HighlightPicker
+            value={todo.highlight ?? null}
+            onChange={(highlight) => store.update(todo.id, { highlight })}
+          />
+          <div className="task-destinations">
+            <button
+              type="button"
+              className="date-action"
+              disabled={todo.day === today}
+              onClick={() => move({ day: today })}
+            >
+              {msg('Today')}
+            </button>
+            <button
+              type="button"
+              className="date-action"
+              disabled={todo.day === tomorrow}
+              onClick={() => move({ day: tomorrow })}
+            >
+              {msg('Tomorrow')}
+            </button>
+            <button
+              type="button"
+              className="date-action"
+              onClick={() => {
+                saveTitle();
+                saveNotes();
+                onMove();
+              }}
+            >
+              <CalendarDays size={16} aria-hidden="true" />
+              {msg('Move to date')}
+            </button>
+            {lists.some((l) => l.id !== todo.listId) && (
+              <select
+                className="input"
+                aria-label={msg('Move to list')}
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) move({ listId: e.target.value });
+                }}
+              >
+                <option value="" disabled>
+                  {msg('Move to list')}
+                </option>
+                {tabs.map((tab) => {
+                  const targets = lists.filter((l) => l.tabId === tab.id && l.id !== todo.listId);
+                  return (
+                    targets.length > 0 && (
+                      <optgroup key={tab.id} label={tab.name}>
+                        {targets.map((l) => (
+                          <option key={l.id} value={l.id}>
+                            {l.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  );
+                })}
+              </select>
+            )}
+          </div>
           {kind === 'todo' && (!todo.ruleId || rule) && (
             <button
               type="button"
@@ -240,6 +325,7 @@ export function DetailsPanel({
                 }}
               />
             </div>
+            {mode === 'write' && <FormatBar field={notesRef} update={editNotes} notes />}
             {mode === 'write' ? (
               <textarea
                 ref={notesRef}
@@ -250,13 +336,8 @@ export function DetailsPanel({
                 placeholder={msg(
                   'Notes, in Markdown: **bold**, *italic*, - lists, [links](https://…)',
                 )}
-                onChange={(e) => {
-                  notesDirty.current = true;
-                  latestNotes.current = e.target.value;
-                  setNotes(e.target.value);
-                  if (timer.current) clearTimeout(timer.current);
-                  timer.current = setTimeout(saveNotes, SAVE_AFTER_MS);
-                }}
+                onChange={(e) => editNotes(e.target.value)}
+                onKeyDown={(e) => formatShortcut(e, editNotes)}
                 onBlur={saveNotes}
               />
             ) : notes.trim() ? (

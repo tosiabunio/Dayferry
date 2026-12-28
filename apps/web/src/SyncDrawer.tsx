@@ -130,6 +130,9 @@ export function SyncDrawer({
             <a className="date-action" href="/api/export" download>
               {msg('Download current backup')}
             </a>
+            <a className="date-action" href="/api/export.csv" download>
+              {msg('Download CSV')}
+            </a>
             <input
               type="file"
               aria-label={msg('Dayferry JSON backup')}

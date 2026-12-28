@@ -13,8 +13,8 @@ const operations = {
   export: ['GET', '/export', ''],
   preview: ['POST', '/import/preview', 'file (export object), preferences (boolean)'],
   import: ['POST', '/import', 'file, preferences, confirmation from preview'],
-  add: ['POST', '/todos', 'text, day or listId, optional id (UUID for retries)'],
-  edit: ['PATCH', '/todos/:id', 'id, one or more of text, notes, done'],
+  add: ['POST', '/todos', 'text, day or listId, optional highlight and id (UUID for retries)'],
+  edit: ['PATCH', '/todos/:id', 'id, one or more of text, notes, highlight, done'],
   move: ['POST', '/todos/:id/move', 'id, day or listId, after (task UUID or null for first)'],
   delete: ['DELETE', '/todos/:id', 'id'],
   restore: ['POST', '/todos/:id/restore', 'id'],
@@ -27,13 +27,13 @@ const operations = {
   editRule: [
     'PATCH',
     '/rules/:id',
-    'id plus text, notes, unit, every, weekdays, startDate or endDate. Optional scope all or future (with fromOccurrence and splitId)',
+    'id plus text, notes, highlight, unit, every, weekdays, startDate or endDate. Optional scope all or future (with fromOccurrence and splitId)',
   ],
   preferences: ['PATCH', '/settings', 'one or more settings fields'],
   addRule: [
     'POST',
     '/rules',
-    'text, unit, every, startDate, optional weekdays, notes, endDate, sourceTodoId and id',
+    'text, unit, every, startDate, optional weekdays, notes, highlight, endDate, sourceTodoId and id',
   ],
 };
 const writes = (name) => operations[name][0] !== 'GET' && name !== 'preview';

@@ -4,6 +4,7 @@ import {
   positionBetween,
   rowKind,
   todayIn,
+  type Highlight,
   type CalendarDate,
   type MoveTodoResponse,
   type Placed,
@@ -19,6 +20,7 @@ import { conflict, notFound } from './errors.ts';
 export interface TodoRow {
   id: string;
   text: string;
+  highlight: Highlight | null;
   notes: string;
   done: number;
   done_at: string | null;
@@ -38,6 +40,7 @@ export interface TodoRow {
 export const toTodo = (row: TodoRow): Todo => ({
   id: row.id,
   text: row.text,
+  highlight: row.highlight,
   notes: row.notes,
   done: row.done === 1,
   doneAt: row.done_at,
@@ -131,7 +134,11 @@ function placesIn(db: Db, place: TodoPlace, except = ''): Placed[] {
  */
 export function createTodo(
   db: Db,
-  input: TodoPlace & { id?: string | undefined; text: string },
+  input: TodoPlace & {
+    highlight?: Highlight | null | undefined;
+    id?: string | undefined;
+    text: string;
+  },
   now: Date,
   editedAt: string | null = null,
 ): Todo {
@@ -172,9 +179,20 @@ export function createTodo(
       position = positionBetween(before === after ? null : before, after);
     } else position = positionAfter(placesIn(db, input).at(-1)?.position ?? null);
     db.prepare(
-      `INSERT INTO todos (id, text, day, list_id, position, created_at, updated_at, edited_at, rolled_from)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(id, input.text, day, input.listId ?? null, position, at, at, editedAt ?? at, rolledFrom);
+      `INSERT INTO todos (id, text, day, list_id, position, created_at, updated_at, edited_at, rolled_from, highlight)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      id,
+      input.text,
+      day,
+      input.listId ?? null,
+      position,
+      at,
+      at,
+      editedAt ?? at,
+      rolledFrom,
+      input.highlight ?? null,
+    );
     return getTodo(db, id);
   })();
 }
@@ -186,7 +204,12 @@ export function createTodo(
 export function updateTodo(
   db: Db,
   id: string,
-  patch: { text?: string | undefined; notes?: string | undefined; done?: boolean | undefined },
+  patch: {
+    highlight?: Highlight | null | undefined;
+    text?: string | undefined;
+    notes?: string | undefined;
+    done?: boolean | undefined;
+  },
   now: Date,
   editedAt: string | null = null,
   editedDay?: CalendarDate,
@@ -214,11 +237,12 @@ export function updateTodo(
     if (patch.done !== undefined)
       db.prepare('UPDATE todos SET rolled_from = NULL WHERE id = ?').run(id);
     db.prepare(
-      `UPDATE todos SET text = ?, notes = ?, done = ?, done_at = ?, updated_at = ?, edited_at = ?
+      `UPDATE todos SET text = ?, notes = ?, highlight = ?, done = ?, done_at = ?, updated_at = ?, edited_at = ?
         WHERE id = ?`,
     ).run(
       patch.text ?? current.text,
       patch.notes ?? current.notes,
+      patch.highlight === undefined ? current.highlight : patch.highlight,
       done ? 1 : 0,
       doneAt,
       at,

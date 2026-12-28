@@ -1,5 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addTodo, answered, signIn, startEditing, today, unique } from './helpers.ts';
+import {
+  addDays,
+  column,
+  addTodo,
+  answered,
+  signIn,
+  startEditing,
+  today,
+  unique,
+} from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -94,4 +103,51 @@ test.describe('on a phone', () => {
     expect((await dialog.boundingBox())?.width).toBe(width);
     await dialog.getByRole('button', { name: 'Close' }).click();
   });
+});
+
+test('highlights can be set, cleared and undone', async ({ page }, info) => {
+  const text = unique('Highlight', info);
+  const row = await addTodo(page, today(page), text);
+  await startEditing(row, text);
+  await row.getByRole('button', { name: 'Highlight “' + text + '”' }).click();
+  const saved = answered(page, 'PATCH', /^\/api\/todos\//);
+  await page
+    .getByRole('dialog', { name: 'Highlight' })
+    .getByRole('button', { name: 'Blue' })
+    .click();
+  await saved;
+  await expect(row).toHaveAttribute('data-highlight', 'blue');
+  const dialog = await openDetails(page, row, text);
+  await expect(dialog.getByRole('button', { name: 'Blue' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await dialog.getByRole('button', { name: 'No highlight' }).click();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(row).not.toHaveAttribute('data-highlight');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(row).toHaveAttribute('data-highlight', 'blue');
+});
+
+test('formats selected notes and sends the task to tomorrow', async ({ page }, info) => {
+  const text = unique('Format', info);
+  const row = await addTodo(page, today(page), text);
+  const dialog = await openDetails(page, row, text);
+  const field = dialog.getByRole('textbox', { name: 'Notes' });
+  await field.fill('a\nb');
+  await field.press('ControlOrMeta+a');
+  await dialog.getByRole('button', { name: 'Checklist' }).click();
+  await expect(field).toHaveValue('- [ ] a\n- [ ] b');
+  await field.fill('book');
+  await field.press('ControlOrMeta+a');
+  await field.press('ControlOrMeta+b');
+  await expect(field).toHaveValue('**book**');
+  const tomorrow = addDays((await today(page).getAttribute('data-day'))!, 1);
+  const moved = answered(page, 'POST', /\/move$/);
+  await dialog.getByRole('button', { name: 'Tomorrow', exact: true }).click();
+  await moved;
+  await expect(dialog).toHaveCount(0);
+  await expect(column(page, tomorrow)).toContainText(text);
+  await openDetails(page, row, text);
+  await expect(dialog.locator('.notes strong')).toHaveText('book');
 });

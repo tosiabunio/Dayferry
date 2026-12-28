@@ -1,5 +1,6 @@
 import { msg } from './i18n.ts';
-import type { List, Todo } from '@dayferry/domain';
+import { useModal } from './modal.ts';
+import type { List, Tab, Todo } from '@dayferry/domain';
 import { useState } from 'react';
 import { ColumnBody } from './ColumnBody.tsx';
 import type { DragController } from './drag.ts';
@@ -10,6 +11,8 @@ import type { BoardStore } from './store.ts';
 /** One undated list: its name, which a click renames, its menu, and its to-dos. */
 export function ListColumn({
   list,
+  tabs,
+  onSelectTab,
   todos,
   first,
   last,
@@ -18,6 +21,8 @@ export function ListColumn({
   onDelete,
 }: {
   list: List;
+  tabs: readonly Tab[];
+  onSelectTab: (id: string) => void;
   todos: Todo[];
   /** Whether it is the first or last list of its tab, which it cannot move past. */
   first: boolean;
@@ -26,6 +31,7 @@ export function ListColumn({
   drag: DragController;
   onDelete: () => void;
 }) {
+  const [moving, setMoving] = useState(false);
   const [renaming, setRenaming] = useState(false);
   return (
     <section className="day day--list" data-list={list.id} aria-label={list.name}>
@@ -67,10 +73,26 @@ export function ListColumn({
               onSelect: () => store.moveList(list.id, 1),
               disabled: last,
             },
+            {
+              label: msg('Move to tab'),
+              disabled: tabs.length < 2,
+              onSelect: () => setMoving(true),
+            },
             { label: msg('Delete list'), onSelect: onDelete, danger: true },
           ]}
         />
       </header>
+      {moving && (
+        <TabPicker
+          tabs={tabs.filter((t) => t.id !== list.tabId)}
+          onClose={() => setMoving(false)}
+          onPick={(id) => {
+            setMoving(false);
+            store.moveListToTab(list.id, id);
+            onSelectTab(id);
+          }}
+        />
+      )}
       <ColumnBody
         place={{ listId: list.id }}
         todos={todos}
@@ -80,5 +102,32 @@ export function ListColumn({
         drag={drag}
       />
     </section>
+  );
+}
+
+function TabPicker({
+  tabs,
+  onPick,
+  onClose,
+}: {
+  tabs: Tab[];
+  onPick: (id: string) => void;
+  onClose: () => void;
+}) {
+  const ref = useModal();
+  return (
+    <dialog ref={ref} className="dialog" aria-label={msg('Move to tab')} onCancel={onClose}>
+      <h2 className="dialog__title">{msg('Move to tab')}</h2>
+      {tabs.map((tab) => (
+        <button type="button" className="menu__item" key={tab.id} onClick={() => onPick(tab.id)}>
+          {tab.name}
+        </button>
+      ))}
+      <div className="dialog__actions">
+        <button type="button" className="button" onClick={onClose}>
+          {msg('Cancel')}
+        </button>
+      </div>
+    </dialog>
   );
 }

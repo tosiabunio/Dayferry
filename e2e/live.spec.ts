@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addTodo, answered, signIn, today, unique } from './helpers.ts';
+import { addTodo, answered, signIn, startEditing, today, unique } from './helpers.ts';
 
 test('a change on one device shows on another without a reload', async ({
   page,
@@ -13,6 +13,17 @@ test('a change on one device shows on another without a reload', async ({
   const text = unique('From the other device', info);
   const row = await addTodo(other, today(other), text);
   await expect(today(page).getByRole('button', { name: `Edit “${text}”` })).toBeVisible();
+
+  await startEditing(row, text);
+  await row.getByRole('button', { name: /^Highlight “/ }).click();
+  await other
+    .getByRole('dialog', { name: 'Highlight' })
+    .getByRole('button', { name: 'Green' })
+    .click();
+  await expect(today(page).locator('li.todo').filter({ hasText: text })).toHaveAttribute(
+    'data-highlight',
+    'green',
+  );
 
   const saved = answered(other, 'PATCH', /^\/api\/todos\//);
   await row.getByRole('button', { name: `Mark “${text}” done` }).click();

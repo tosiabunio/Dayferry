@@ -64,3 +64,35 @@ test('Polish works offline after a reload and fits a 320px touch screen', async 
     await context.setOffline(false);
   }
 });
+
+test('Polish task actions fit a narrow phone with list destinations', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Zaloguj się do wersji testowej' }).click();
+  await expect(today(page)).toBeVisible();
+  const tab = await page.request.post('/api/tabs', {
+    data: { name: 'Karta ' + info.project.name },
+  });
+  const tabId = (await tab.json()).id;
+  await page.request.post('/api/lists', { data: { tabId, name: 'Lista ' + info.project.name } });
+  await page.reload();
+  const title = 'Kolory ' + info.project.name;
+  const input = today(page).getByPlaceholder('Dodaj zadanie');
+  await input.fill(title);
+  await input.press('Enter');
+  const row = today(page).locator('li.todo').filter({ hasText: title });
+  await row
+    .getByRole('button', { name: 'Edytuj „' + title + '”' })
+    .click({ position: { x: 4, y: 10 } });
+  await row.getByRole('button', { name: 'Otwórz „' + title + '”' }).click();
+  const select = page.getByRole('combobox', { name: 'Przenieś na listę' });
+  await expect(select).toBeVisible();
+  expect(await select.evaluate((el) => el.clientWidth >= el.parentElement!.clientWidth - 2)).toBe(
+    true,
+  );
+  await expect(page.getByRole('button', { name: 'Żółty', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lista kontrolna' })).toBeVisible();
+  expect(
+    await page.locator('.details__body').evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+});

@@ -2,6 +2,7 @@ import { sourceOf } from '../events.ts';
 import { importBackup } from '../import.ts';
 import { IMPORT_LIMIT, todayIn } from '@dayferry/domain';
 import type { FastifyInstance } from 'fastify';
+import { tasksCsv } from '../csv.ts';
 import { exportAll } from '../export.ts';
 
 export function registerExportRoutes(app: FastifyInstance): void {
@@ -22,6 +23,18 @@ export function registerExportRoutes(app: FastifyInstance): void {
       source: sourceOf(req),
     });
     return preview;
+  });
+  app.get('/api/export.csv', async (_req, reply) => {
+    const at = now();
+    const file = exportAll(db, at);
+    return reply
+      .header('cache-control', 'no-store')
+      .type('text/csv; charset=utf-8')
+      .header(
+        'content-disposition',
+        `attachment; filename="dayferry-${todayIn(file.settings.timezone, at)}.csv"`,
+      )
+      .send(tasksCsv(file));
   });
   // A file to save, named for the day it was made in the owner's timezone.
   app.get('/api/export', async (_req, reply) => {

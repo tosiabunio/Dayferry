@@ -82,3 +82,13 @@ test('manual sync retries a failed write and remembers the last confirmed save',
   await openSync(page);
   await expect(drawer.locator('time')).toHaveAttribute('datetime', saved!);
 });
+
+test('downloads a CSV file from the sync panel', async ({ page }) => {
+  await signIn(page);
+  const drawer = await openSync(page);
+  const pending = page.waitForEvent('download');
+  await drawer.getByRole('link', { name: 'Download CSV' }).click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toMatch(/^dayferry-\d{4}-\d{2}-\d{2}\.csv$/);
+  expect(await file.failure()).toBeNull();
+});

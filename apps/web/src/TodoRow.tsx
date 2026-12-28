@@ -1,6 +1,8 @@
+import { formatShortcut } from './FormatBar.tsx';
 import { msg, pack } from './i18n.ts';
-import { headingText, rowKind, TODO_TEXT_MAX, type Todo } from '@dayferry/domain';
-import { Check, NotebookText, PanelRightOpen, Repeat, X } from 'lucide-react';
+import { headingText, rowKind, TODO_TEXT_MAX, type Highlight, type Todo } from '@dayferry/domain';
+import { HighlightDialog } from './HighlightPicker.tsx';
+import { Highlighter, Check, NotebookText, PanelRightOpen, Repeat, X } from 'lucide-react';
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { BoardContext } from './context.ts';
 import { truncate } from './days.ts';
@@ -25,6 +27,7 @@ const MOVE_KEYS: Record<string, { by?: -1 | 1; across?: -1 | 1 }> = {
 export function TodoRow({
   todo,
   drag,
+  onHighlight,
   onToggle,
   onSave,
   onDelete,
@@ -33,6 +36,7 @@ export function TodoRow({
 }: {
   todo: Todo;
   drag: DragController;
+  onHighlight: (color: Highlight | null) => void;
   onToggle: () => void;
   onSave: (text: string) => void;
   onDelete: () => void;
@@ -40,6 +44,7 @@ export function TodoRow({
   /** To the next day, or the next list in the tab, that way. */
   onMoveAcross: (step: -1 | 1) => void;
 }) {
+  const [choosingColor, setChoosingColor] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(todo.text);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -102,6 +107,7 @@ export function TodoRow({
   return (
     <li
       className={`todo todo--${kind}${todo.done ? ' todo--done' : ''}${editing ? ' todo--editing' : ''}`}
+      data-highlight={todo.highlight}
       data-id={todo.id}
       onPointerDown={editing ? undefined : (e) => drag.begin(e, todo.id, todo.text)}
     >
@@ -134,6 +140,7 @@ export function TodoRow({
           }}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
+            if (formatShortcut(e, setDraft)) return;
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
               e.preventDefault();
               e.currentTarget.blur();
@@ -203,7 +210,27 @@ export function TodoRow({
           </span>
         </span>
       )}
+      {choosingColor && (
+        <HighlightDialog
+          value={todo.highlight ?? null}
+          onChange={onHighlight}
+          onClose={() => setChoosingColor(false)}
+        />
+      )}
       <span className="todo__actions">
+        <button
+          type="button"
+          className="todo__action"
+          aria-label={msg('Highlight “{0}”', name)}
+          title={msg('Highlight')}
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => {
+            if (editing) field.current?.blur();
+            setChoosingColor(true);
+          }}
+        >
+          <Highlighter size={14} />
+        </button>
         <button
           type="button"
           className="todo__action"

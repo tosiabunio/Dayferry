@@ -39,6 +39,8 @@ use persistent storage and limit Google sign-in to your email address.
   Click a day heading to jump to a date or mark a birthday, anniversary or trip.
 - **Organize a busy day.** Type `# After work` for a heading or `---` for a divider.
   Press **Shift + Enter** on a task to open its details and write Markdown notes.
+  [Highlight tasks, format text and move lists between tabs](docs/guide.md#organizing-and-formatting-tasks).
+  Download a CSV spreadsheet from **Account → Sync and import**.
 - **Keep routines on the calendar.** Type `Swim every Tuesday and Thursday` in a
   day column. Check the schedule hint before saving. To change one occurrence
   or the whole series, open **Edit series**.

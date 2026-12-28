@@ -67,3 +67,24 @@ test('a heading and a divider have no circle', async ({ page }, info) => {
     await expect(row).toHaveCount(0);
   }
 });
+
+test('formatting shortcuts take precedence over search while typing', async ({ page }) => {
+  const field = newTodo(today(page));
+  await field.fill('Read');
+  await field.press('ControlOrMeta+a');
+  await field.press('ControlOrMeta+i');
+  await expect(field).toHaveValue('*Read*');
+  await field.press('ControlOrMeta+a');
+  await field.press('ControlOrMeta+k');
+  await expect(field).toHaveValue('[*Read*](https://)');
+  await expect(field).toBeFocused();
+  await expect
+    .poll(() =>
+      field.evaluate((el: HTMLInputElement) =>
+        el.value.slice(el.selectionStart!, el.selectionEnd!),
+      ),
+    )
+    .toBe('https://');
+  await page.keyboard.insertText('https://example.com');
+  await expect(field).toHaveValue('[*Read*](https://example.com)');
+});

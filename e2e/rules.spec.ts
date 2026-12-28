@@ -163,16 +163,22 @@ test('converts an existing task, previews dates and edits one instance', async (
   await form.getByRole('button', { name: 'Sunday' }).click();
   await expect(form.locator('time')).toHaveCount(5);
   await form.getByLabel('Shared notes').fill('Warm up');
+  await form.getByRole('button', { name: 'Green', exact: true }).click();
   await form.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(row.locator('.todo__marker--repeat')).toBeVisible();
   await open();
   await page.getByRole('button', { name: 'Edit series' }).click();
   await form.getByLabel('Apply changes to').selectOption('one');
   await expect(form.getByLabel('Notes')).toHaveValue('Warm up');
+  await expect(form.getByRole('button', { name: 'Green', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await form.getByRole('button', { name: 'Orange', exact: true }).click();
   await form.getByRole('textbox', { name: 'To-do' }).fill(title + ' once');
   const saved = answered(page, 'PATCH', /^\/api\/todos\//);
   await form.getByRole('button', { name: 'Save' }).click();
   await saved;
   await page.reload();
-  await expect(rowOn(today(page), title + ' once')).toBeVisible();
+  await expect(rowOn(today(page), title + ' once')).toHaveAttribute('data-highlight', 'orange');
 });

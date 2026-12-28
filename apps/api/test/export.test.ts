@@ -87,7 +87,7 @@ async function backup() {
       (await source.app.inject({ method: 'POST', url, headers, payload })).json();
     const tab = await post('/api/tabs', { name: 'Imported' });
     const list = await post('/api/lists', { name: 'Reading', tabId: tab.id });
-    const task = await post('/api/todos', { listId: list.id, text: 'Book' });
+    const task = await post('/api/todos', { listId: list.id, text: 'Book', highlight: 'purple' });
     await source.app.inject({
       method: 'PATCH',
       url: '/api/todos/' + task.id,
@@ -99,6 +99,7 @@ async function backup() {
     await post('/api/rules', {
       text: 'Repeat',
       notes: 'Shared',
+      highlight: 'pink',
       weekdays: [2, 3],
       unit: 'week',
       every: 1,
@@ -300,4 +301,39 @@ it('accepts phase 13 exports without calendar settings', async () => {
     polishHolidays: true,
     bulletStyle: 'plain',
   });
+});
+
+it('exports active tasks as spreadsheet-safe CSV with per-column positions', async () => {
+  expect((await t.app.inject({ url: '/api/export.csv' })).statusCode).toBe(401);
+  const tab = (await call('POST', '/api/tabs', { name: '@read' })).json();
+  const list = (await call('POST', '/api/lists', { tabId: tab.id, name: 'Książki' })).json();
+  const item = (
+    await call('POST', '/api/todos', { listId: list.id, text: '=1+2', highlight: 'green' })
+  ).json();
+  await call('PATCH', '/api/todos/' + item.id, { notes: 'one, "two"\nthree', done: true });
+  const day = '2026-12-08';
+  const removed = (await call('POST', '/api/todos', { day, text: 'Deleted' })).json();
+  await call('DELETE', '/api/todos/' + removed.id);
+  for (const text of ['First', 'Second']) await call('POST', '/api/todos', { day, text });
+  const response = await call('GET', '/api/export.csv');
+  expect(response.headers['cache-control']).toBe('no-store');
+  expect(response.headers['content-type']).toContain('text/csv');
+  expect(response.headers['content-disposition']).toContain('.csv');
+  expect(response.body.split('\r\n')).toEqual([
+    '\uFEFF"Date","Tab","List","Position","Text","Notes","Complete","Highlight"',
+    '"2026-12-08","","","1","First","","false",""',
+    '"2026-12-08","","","2","Second","","false",""',
+    '"","\'@read","Książki","1","\'=1+2","one, ""two""\nthree","true","green"',
+    '',
+  ]);
+});
+
+it('imports 1.0 backups without highlights', async () => {
+  const file = await backup();
+  file.schemaVersion = '0007_calendar';
+  for (const row of [...file.todos, ...file.rules]) delete row.highlight;
+  const plan = await preview(file);
+  expect((await apply(file, plan.json().confirmation)).statusCode).toBe(200);
+  const result = await exported();
+  expect([...result.todos, ...result.rules].every((row) => row.highlight === null)).toBe(true);
 });

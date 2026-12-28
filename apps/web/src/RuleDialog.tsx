@@ -1,3 +1,4 @@
+import { HighlightPicker } from './HighlightPicker.tsx';
 import { msg, unitName } from './i18n.ts';
 import {
   EVERY_MAX,
@@ -113,6 +114,7 @@ function RuleForm({
     scope === 'future' && task?.occurrence
       ? task.occurrence
       : (rule?.startDate ?? task?.day ?? today);
+  const [highlight, setHighlight] = useState(template?.highlight ?? null);
   const [notes, setNotes] = useState(template?.notes ?? '');
   const [weekdays, setDays] = useState(rule?.weekdays ?? []);
   const [text, setText] = useState(template?.text ?? '');
@@ -131,6 +133,7 @@ function RuleForm({
       : [];
   if (typeof result !== 'string') {
     result.notes = notes;
+    result.highlight = highlight;
     result.weekdays = unit === 'week' ? weekdays : [];
     if (rule && unit === rule.unit && startDate === first && (unit === 'month' || unit === 'year'))
       result.anchorDay = rule.anchorDay ?? Number(rule.startDate.slice(-2));
@@ -181,6 +184,7 @@ function RuleForm({
           onChange={(e) => setNotes(e.target.value)}
         />
       </label>
+      <HighlightPicker value={highlight} onChange={setHighlight} />
       {!single && (
         <>
           <fieldset className="form__field form__row">

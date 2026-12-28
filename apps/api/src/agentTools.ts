@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { highlight } from './highlight.ts';
 import {
   DAYS_RANGE_MAX,
   EVERY_MAX,
@@ -23,6 +24,7 @@ const date = z.iso.date();
 const place = { day: date.optional(), listId: id.optional() };
 const after = id.nullable().describe('UUID of the previous sibling, or null to put first');
 const repeat = {
+  highlight,
   weekdays: z
     .array(z.int().min(0).max(6))
     .max(7)
@@ -73,16 +75,17 @@ export const agentTools: Tool[] = [
     'POST',
     'todos',
     'Create a task. Specify exactly one of day or listId.',
-    z.strictObject({ id: newId, text, ...place }),
+    z.strictObject({ id: newId, text, highlight, ...place }),
   ),
   tool(
     'edit_task',
     'PATCH',
     'todos/:id',
-    'Change the title, notes or completion of one task.',
+    'Change the title, notes, highlight or completion of one task.',
     z.strictObject({
       id,
       text: text.optional(),
+      highlight,
       notes: z.string().max(50000).optional(),
       done: z.boolean().optional(),
     }),

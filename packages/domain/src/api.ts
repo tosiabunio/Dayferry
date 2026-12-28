@@ -41,10 +41,14 @@ export const TODO_TEXT_MAX = 1000;
 /** The widest range of days one `GET /api/days` may ask for. */
 export const DAYS_RANGE_MAX = 93;
 
+export const HIGHLIGHTS = ['yellow', 'orange', 'pink', 'purple', 'blue', 'green'] as const;
+export type Highlight = (typeof HIGHLIGHTS)[number];
+
 /** A to-do, on a day or in a list. */
 export interface Todo {
   id: string;
   text: string;
+  highlight?: Highlight | null;
   notes: string;
   done: boolean;
   doneAt: string | null;
@@ -76,6 +80,7 @@ export type Place = { day: CalendarDate; listId?: never } | { listId: string; da
  * show the to-do before the answer.
  */
 export type CreateTodoRequest = Place & {
+  highlight?: Highlight | null;
   id?: string;
   text: string;
 };
@@ -83,6 +88,7 @@ export type CreateTodoRequest = Place & {
 /** `PATCH /api/todos/:id`: any of these, at least one. */
 export interface UpdateTodoRequest {
   text?: string;
+  highlight?: Highlight | null;
   notes?: string;
   done?: boolean;
 }
@@ -164,6 +170,7 @@ export interface MoveListRequest {
  * no earlier than today; each is then a to-do of its own, edited, moved, or deleted alone.
  */
 export interface Rule extends Recurrence {
+  highlight?: Highlight | null;
   notes?: string;
   id: string;
   text: string;
@@ -173,6 +180,7 @@ export interface Rule extends Recurrence {
 
 /** `POST /api/rules`. Without an end date, the rule goes on for ever. */
 export interface CreateRuleRequest extends Omit<Recurrence, 'endDate' | 'anchorDay'> {
+  highlight?: Highlight | null;
   notes?: string;
   sourceTodoId?: string;
   id?: string;

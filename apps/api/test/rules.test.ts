@@ -426,3 +426,17 @@ it('converts an undated task and notifies the old list and the new day', async (
     { id: task.id, listId: null },
   ]);
 });
+
+it('propagates highlights to untouched and new occurrences, keeping individual overrides', async () => {
+  const rule = await addRule({ ...daily, highlight: 'yellow' });
+  const read = async (to: string) => instances(await days(daily.startDate, to), rule);
+  const initial = await read('2026-12-09');
+  expect(initial.map((t) => t.highlight)).toEqual(['yellow', 'yellow']);
+  const url = '/api/todos/' + initial[0]!.id;
+  expect((await call('PATCH', url, { highlight: 'cyan' })).statusCode).toBe(400);
+  await call('PATCH', url, { highlight: 'blue' });
+  await call('PATCH', '/api/rules/' + rule.id, { highlight: 'orange', scope: 'all' });
+  expect((await read('2026-12-10')).map((t) => t.highlight)).toEqual(['blue', 'orange', 'orange']);
+  await call('PATCH', '/api/rules/' + rule.id, { highlight: null, scope: 'all' });
+  expect((await read('2026-12-11')).map((t) => t.highlight)).toEqual(['blue', null, null, null]);
+});

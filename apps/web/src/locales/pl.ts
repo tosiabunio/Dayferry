@@ -2,6 +2,21 @@ import { dateParts, weekday } from '@dayferry/domain';
 import type { english } from './en.ts';
 
 export const messages = {
+  'Download CSV': 'Pobierz CSV',
+  'Move to tab': 'Przenieś do karty',
+  'Move to list': 'Przenieś na listę',
+  Highlight: 'Wyróżnienie',
+  'Highlight “{0}”': 'Wyróżnij „{0}”',
+  'No highlight': 'Bez wyróżnienia',
+  Yellow: 'Żółty',
+  Purple: 'Fioletowy',
+  Bold: 'Pogrubienie',
+  Italic: 'Kursywa',
+  Link: 'Odnośnik',
+  Heading: 'Nagłówek',
+  Bullets: 'Wypunktowanie',
+  Checklist: 'Lista kontrolna',
+  'Format text': 'Formatuj tekst',
   Language: 'Język',
   Tabs: 'Karty',
   'Edit “{0}”{1}{2}': 'Edytuj „{0}”{1}{2}',
