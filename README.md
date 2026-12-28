@@ -27,9 +27,9 @@ Open [localhost:5173](http://localhost:5173) and choose **Sign in for developmen
 Press **N** to add your first task, **T** to return to today or **?** for shortcuts.
 Keep development sign-in on your own machine.
 
-**Running on a server?** Follow the [Docker setup](docs/deployment.md) for a
-single container with persistent storage, HTTPS and Google sign-in restricted
-to your email address.
+**Running on a server?** Follow the [self-hosting guide](docs/deployment.md) to set up
+Docker Compose with automatic HTTPS or use your own container host. Both options
+use persistent storage and limit Google sign-in to your email address.
 
 ## Plan a week
 

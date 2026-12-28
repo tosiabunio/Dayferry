@@ -1,4 +1,4 @@
-# Running locally
+# Run Dayferry locally
 
 Use the latest Node 22 release (at least 22.18) to match CI and Docker. With nvm, run
 `nvm install` in the repository first. Run `npm ci` after switching Node versions to rebuild
@@ -11,8 +11,10 @@ npm run dev
 ```
 
 Open http://localhost:5173 and choose **Sign in for development**. The web app reloads as you
-edit it and the API restarts. The database is `data/my2do.db` at the repository root; delete
-the folder to start empty.
+edit it and the API restarts. Dayferry stores its local database under `data/` in the repository root.
+For a fresh, separate database, set `DATABASE_PATH` to an unused absolute path
+such as `/home/alex/dayferry.db` in the root `.env`. Keep your current path to
+continue using existing data.
 
 `npm run dev` starts two servers: Vite on 5173, which you open, and the API on 3000, to which
 Vite passes every `/api` request. In development the API ignores `PORT`, so a tool that sets
@@ -26,7 +28,7 @@ The API reads `.env` at the repository root when it exists. Everything is option
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `APP_ENV` | `local` | `local`, `test`, or `production` |
-| `DATABASE_PATH` | `data/my2do.db` (`:memory:` in tests) | The SQLite file |
+| `DATABASE_PATH` | SQLite file under `data/` ([default path](../apps/api/src/config.ts)), `:memory:` in tests | The SQLite file |
 | `PORT`, `HOST` | `3000`, `0.0.0.0` | Where the API listens |
 | `WEB_DIST` | none | The built web app to serve; the image sets it |
 | `DEV_SIGN_IN` | `false` | Sign in without Google, as `ALLOWED_EMAIL` or `dev@localhost`. Refused in production |

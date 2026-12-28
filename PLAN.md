@@ -33,7 +33,7 @@ This document records the original design and implementation phases. For current
 
 ### Own identity
 
-- Working name "Dayferry". No TeuxDeux name, logo, copy or screenshots.
+- Dayferry has its own branding, copy and screenshots.
 - Fonts under an open licence (for example Barlow Condensed for headings and Inter
   for body text), bundled with the app. The original's fonts are commercial and are not used.
 - Own colour palette and icon set (Lucide or similar).
@@ -57,8 +57,8 @@ This document records the original design and implementation phases. For current
 | Tests | Vitest (domain, and API against a temporary SQLite file), Playwright end to end | No database container needed in CI |
 | Repository | GitHub | |
 | Hosting | Self-hosted Docker container | Reverse proxy with HTTPS |
-| Delivery | Docker image to GHCR from GitHub Actions, deployed by Dokploy behind Traefik with HTTPS | Optional publication and rollout |
-| Backups | SQLite online backup to a file every 12 hours, then encrypted to Cloudflare R2 | Add a job to the existing Duplicati setup |
+| Delivery | Docker Compose or a container host with HTTPS | Build the image from source |
+| Backups | SQLite online backup with encrypted off-site copies | Choose a schedule and test restores |
 
 ### 2.1 Why SQLite and not Postgres
 
@@ -193,8 +193,8 @@ All routes need a signed-in session except sign-in and health.
 | `GET /api/events` | Server-sent events: "something changed" with the affected days or lists |
 | `GET /api/export` | Whole database as JSON |
 
-Changes to a to-do carry `x-my2do-changed-at`, when the change was made on the device; one that
-arrives after a later change to the same to-do is dropped (phase 7). Creating a to-do, tab, list
+Each edit carries a [client timestamp](apps/api/src/input.ts). The server drops an edit
+that arrives after a newer change to the same to-do (phase 7). Creating a to-do, tab, list
 or repeating to-do again with an id already used returns the row as it is, so a request sent
 twice does no harm.
 
@@ -204,8 +204,7 @@ Each phase targets desktop and mobile browsers.
 
 ### Phase 0: skeleton, deployed
 
-Status: code done and tested locally; server setup in [docs/deployment.md](docs/deployment.md)
-is pending.
+See the [self-hosting guide](docs/deployment.md) for server setup.
 
 - `git init`, GitHub repository, workspaces layout, ESLint, Prettier, TypeScript, Vitest, Playwright.
 - SQLite connection (WAL mode, foreign keys on), migration runner, first migration with the schema above. Locally the database is a file in a git-ignored `data/` folder.
@@ -213,7 +212,7 @@ is pending.
 - Google sign-in limited to one address (`ALLOWED_EMAIL`); every other route returns 401.
 - Configure a Google OAuth client for the [deployment origin](docs/deployment.md).
 - Session cookie with the `__Host-` prefix, so it is bound to this subdomain.
-- Dockerfile, GitHub Actions (checks, image to GHCR, deploy), Dokploy application with a persistent volume for the database file (`/data`), DNS record for the subdomain, HTTPS.
+- Docker image, continuous integration, a persistent volume at `/data`, DNS and HTTPS.
 - Security headers (content security policy, no framing, HSTS).
 
 Done when: the real address shows a sign-in page, you can sign in on PC and phone,
@@ -221,8 +220,7 @@ anyone else is refused, and rollout requires explicit configuration.
 
 ### Phase 1: day columns
 
-Status: code done and tested locally (unit, API, and end-to-end on desktop and phone); waiting
-on the Phase 0 server setup to be tried at the real address.
+Tested locally with unit, API and browser tests on desktop and phone.
 
 - `GET /api/days`, to-do create/edit/delete; optimistic updates in the client, and a reload
   from the server after any failed change.
@@ -326,13 +324,11 @@ three months ago.
   toggle in the top bar, came in Phase 1.)
 - Web app manifest and icons so it installs to the phone's home screen and the Windows taskbar.
 - `GET /api/export`, and a documented restore from a backup.
-- Backup job: a script takes a consistent copy with SQLite's online backup (`VACUUM INTO` or the backup API), never a plain copy of the live file; Duplicati uploads it to Cloudflare R2. One test restore.
+- Backup job: take a consistent snapshot with SQLite’s backup API, store encrypted copies off site and test a restore.
 - Accessibility pass: focus order, visible focus, labels on icon buttons, contrast in both themes.
 - Rate limit on sign-in and API routes.
 
-Status: code done and tested locally (unit, API, and end-to-end on desktop and phone). On the
-server, the backup script and its Duplicati job still have to be set up, and the test restore
-tried ([docs/backup.md](docs/backup.md)).
+See [backup and recovery](docs/backup.md) for setup and a test restore.
 
 Details settled on the way:
 
@@ -356,7 +352,7 @@ Details settled on the way:
   sign-in data left out. It is for keeping and reading; the database backup is what restores.
 - **Backups**: `runBackup.ts` makes a copy with SQLite's backup API inside the container, checks
   it with `integrity_check`, and only then replaces the last one. `scripts/backup-dayferry.sh`
-  runs it before each Duplicati run and leaves the copy where Duplicati uploads it from. CI
+  copies the checked snapshot to the host. CI
   starts the built image, backs it up with that script and checks the copy.
 - **Rate limit**: already in place since Phase 0. Signed-out clients are limited per minute,
   and sign-in counts as costly. The one signed-in user is not limited.
@@ -512,7 +508,7 @@ Details settled on the way:
 | Risk | Mitigation |
 |---|---|
 | A personal to-do list exposed on the internet | Google sign-in with one allowed address, secure cookies, HTTPS only, security headers, rate limiting, dependencies kept current by CI |
-| Data loss on the server | Backups to R2 every 12 hours, tested restore, JSON export |
+| Data loss on the server | Scheduled off-site backups, tested restore, JSON export |
 | Database file lost on redeploy or corrupted by a bad copy | File lives on a named persistent volume, not in the container; backups use SQLite's online backup; phase 0 checks that data survives a redeploy |
 | Date bugs around midnight and daylight-saving changes | Date-only values, server-side "today" in a stored timezone, injected clock, tests first |
 | PC and phone both trigger rollover or generation | Synchronous transactions with a single writer; unique constraint on `(rule_id, occurrence)` |

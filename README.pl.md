@@ -29,9 +29,10 @@ Otwórz [localhost:5173](http://localhost:5173), wybierz **Polski** i kliknij
 **T** wraca do dzisiejszego dnia, a **?** wyświetla skróty klawiszowe.
 Logowania testowego używaj tylko na swoim komputerze.
 
-**Chcesz korzystać z własnego serwera?** [Instrukcja dla Dockera](docs/deployment.md)
-opisuje uruchomienie jednego kontenera z trwałym wolumenem, HTTPS i logowaniem
-Google ograniczonym do Twojego adresu e-mail.
+**Chcesz korzystać z własnego serwera?** [Poradnik instalacji](docs/deployment.md)
+opisuje dwa warianty. Możesz użyć Docker Compose z automatycznym HTTPS albo
+hostingu kontenerów. W obu przypadkach dane pozostają na trwałym wolumenie,
+a przez Google zalogujesz się tylko z wybranego konta.
 
 ## Zaplanuj tydzień
 

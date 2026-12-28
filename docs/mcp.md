@@ -116,8 +116,8 @@ indicates a scope or route restriction. For 429 wait before retrying.
 JSON exports omit both tokens and activity. A full SQLite restore also restores
 the access state at backup time. Review token revocations before reopening access.
 
-## Upgrading from My2do
+## Upgrading an existing client
 
-Existing tokens remain valid until expiry or revocation. The client also accepts
-the old `MY2DO_TOKEN` and `MY2DO_URL` pair when neither Dayferry variable is set.
+Existing tokens remain valid until expiry or revocation. The client accepts the
+legacy variable pair when both `DAYFERRY_TOKEN` and `DAYFERRY_URL` are unset.
 Change both variables together so the token stays paired with its intended server.

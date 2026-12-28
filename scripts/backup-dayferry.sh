@@ -1,17 +1,15 @@
 #!/bin/sh
-# Takes a consistent copy of Dayferry's database and leaves it where Duplicati uploads it from.
+# Takes a consistent copy of Dayferry's database and saves it on the host.
 #
-# Runs on the server, as root, before each backup: Duplicati's option
-# --run-script-before-required points at this file, so when it fails the backup fails too,
-# rather than uploading an old copy. Setup and restore: docs/backup.md.
+# Run with Docker access. Upload the snapshot only on success. See docs/backup.md.
 #
 # The copy is made inside the running container with SQLite's online backup, which is safe while
 # the app writes; copying the database file itself is not.
 set -eu
 
-# The start of the container's name: the Dokploy application's "App Name".
+# Match the start of the container name. Append $ for an exact match.
 SERVICE="${DAYFERRY_SERVICE:-${MY2DO_SERVICE:-dayferry}}"
-# Where the copy is left for Duplicati; only root can read it.
+# The snapshot is readable only by the account running this script.
 OUT_DIR="${DAYFERRY_BACKUP_DIR:-${MY2DO_BACKUP_DIR:-/var/backups/dayferry}}"
 
 containers="$(docker ps --quiet --filter "name=^${SERVICE}")"

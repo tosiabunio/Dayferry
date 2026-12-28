@@ -1,0 +1,44 @@
+name: planner
+services:
+  app:
+    build: ..
+    image: dayferry:local
+    container_name: dayferry
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DEV_SIGN_IN: 'false'
+      DATABASE_PATH: /data/dayferry.db
+      PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in deploy/.env}
+      ALLOWED_EMAIL: ${ALLOWED_EMAIL:?Set ALLOWED_EMAIL in deploy/.env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID in deploy/.env}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Set GOOGLE_CLIENT_SECRET in deploy/.env}
+    volumes:
+      - tasks:/data
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command:
+      [
+        'caddy',
+        'reverse-proxy',
+        '--from',
+        '${PUBLIC_URL:?Set PUBLIC_URL in deploy/.env}',
+        '--to',
+        'app:3000',
+      ]
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - certificates:/data
+      - config:/config
+    depends_on:
+      - app
+
+volumes:
+  tasks:
+    name: ${DAYFERRY_VOLUME:-dayferry-data}
+  certificates:
+  config:

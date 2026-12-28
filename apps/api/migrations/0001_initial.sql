@@ -1,4 +1,4 @@
--- My2do's first schema. Conventions, kept by every later migration:
+-- Dayferry's first schema. Conventions, kept by every later migration:
 --   ids are UUIDs as text;
 --   moments are ISO 8601 UTC text from Date.toISOString(), so they compare as text;
 --   calendar dates are YYYY-MM-DD text;

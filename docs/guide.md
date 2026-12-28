@@ -45,7 +45,8 @@ Open **Account → Sync and import** to check pending changes in this tab, see t
 last confirmed save recorded locally, or retry writes and refresh the board.
 Use **Download current backup** to save a server export after syncing all devices.
 
-Choose a Dayferry or legacy My2do JSON export (up to 16 MiB), then **Preview import**.
+Choose a Dayferry JSON export (up to 16 MiB), then **Preview import**.
+Exports from before the app was renamed are also supported.
 Check the counts before choosing **Confirm import**. Import keeps existing IDs and
 recurring occurrences, including local deletions. The counts include deleted records.
 Missing day labels are added by ID even if preferences are skipped. Existing labels stay unchanged.
