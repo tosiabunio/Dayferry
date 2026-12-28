@@ -36,6 +36,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
       title: msg('On a to-do'),
       keys: [
         [['Tab'], msg('Go to the next to-do')],
+        [[MOD + ' D'], msg('Duplicate task')],
         [['Enter'], msg('Edit it')],
         [['Shift Enter'], msg('Open its details and notes')],
         [['Alt ↑', 'Alt ↓'], msg('Move it up or down')],

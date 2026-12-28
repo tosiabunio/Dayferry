@@ -2,7 +2,7 @@
 
 **A self-hosted planner for one person, across all your devices.**
 
-[What’s new in 1.2](#new-in-12) · [Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md)
+[What’s new in 1.3](#new-in-13) · [Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md)
 
 Each day gets a column. Drag a task to Friday, or leave it on today's list.
 If you don't finish it, Dayferry carries it forward automatically.
@@ -33,20 +33,40 @@ Keep development sign-in on your own machine.
 Docker Compose with automatic HTTPS or use your own container host. Both options
 use persistent storage and limit Google sign-in to your email address.
 
-## New in 1.2
+## New in 1.3
 
-**Open a checklist right on the board.** Select the count beside a title,
-such as **1/3** on *Review the cover* above. Click or tap an item to check
-or uncheck it. The count updates immediately, and the task stays open even
-when every item is checked. Select the count again to fold the list away.
-This also works in undated lists, in Focus mode and offline.
+**Edit checklists on the board.** Select **1/3** on *Review the cover* above.
+Choose **Add item**, type and press Enter to keep adding items. Use the pencil
+to rename or delete one. Drag its handle to reorder it, or focus the handle
+and press **Alt + ↑** or **Alt + ↓**. The parent task stays open.
+Preferences can remember expanded lists separately for the board and Focus mode.
+
+**Reuse a plan.** Paste several lines into an empty task field and confirm
+to create independent tasks. Duplicate a task in details or a whole list
+from its **…** menu. Open notes or a repeating schedule from its icon.
+Recurring tasks can start each occurrence with unchecked items and bring
+forward notes from the previous occurrence.
+
+**Share a list.** If the host [enables sharing](docs/deployment.md#optional-list-sharing),
+open **… → Share list**. The recipient can read the list without an account.
+Task notes and images stay private. You can set an expiry and revoke the link.
+
+<details>
+<summary>Preview the sharing options</summary>
+
+<img src="docs/screenshots/share.png" width="320" alt="Sharing a grocery list for a week with an optional message">
+
+</details>
+
+**Plan a focus session.** Link the timer to a task in Focus settings.
+Choose short and long breaks, track completed sessions or turn on automatic cycles.
 
 **Focus on today.** Press **F** or choose **Focus mode** from the toolbar.
 On a phone, open **Account → Focus mode**. Choose a background, hide completed
 tasks or start a timed session. Pick 15, 25, 45 or 60 minutes, or enter your
 own duration. Pause, resume or take a five-minute break when the timer ends. Press **Esc** to return to your previous view.
 
-![Focus mode showing today's tasks, a 25-minute timer and one completed checklist item out of three](docs/screenshots/focus.png)
+![Focus mode with a 25-minute timer linked to the outlined cover review task](docs/screenshots/focus.png)
 
 **Keep images with the task.** Paste a picture, drop it on a note or select
 **Add image** on your phone. Open a thumbnail for a larger view. Attachments

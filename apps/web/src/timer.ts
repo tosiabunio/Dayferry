@@ -38,3 +38,14 @@ export function restoreTimer(value: string | null): Session {
   }
   return fresh();
 }
+
+export function breakMinutes(count: number, short: number, long: number) {
+  return count > 0 && count % 4 === 0 ? long : short;
+}
+export function breakSession(minutes: number, length: number): Session {
+  return { ...fresh(minutes, 'break'), remaining: length * 60000 };
+}
+export function preference(raw: string | null, fallback: number) {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= 180 ? n : fallback;
+}

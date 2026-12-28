@@ -233,6 +233,23 @@ test.describe('by touch', () => {
     };
   }
 
+  test('dragging a checklist handle reorders items without moving its task', async ({
+    page,
+  }, info) => {
+    const row = await addTodo(page, today(page), unique('Tools', info));
+    await row.locator('.todo__edit').press('Shift+Enter');
+    const dialog = page.locator('.details');
+    await dialog.getByRole('textbox', { name: 'Notes' }).fill('- [x] Pen\n- [ ] Paper');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await row.locator('.checklist-toggle').click();
+    await toMiddle(row);
+    const finger = await touch(page);
+    const handles = row.locator('.item-grip');
+    await finger.drag(await centre(handles.first()), await centre(handles.last()), 0);
+    await expect(row.locator('.check-item label')).toHaveText(['Paper', 'Pen']);
+    await expect(row.getByRole('checkbox', { name: 'Pen' })).toBeChecked();
+  });
+
   test('a to-do held for a moment can be dragged to a new place', async ({ page }, info) => {
     const a = unique('Touch A', info);
     const b = unique('Touch B', info);

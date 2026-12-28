@@ -142,3 +142,23 @@ the access state at backup time. Review token revocations before reopening acces
 Existing tokens remain valid until expiry or revocation. The client accepts the
 legacy variable pair when both `DAYFERRY_TOKEN` and `DAYFERRY_URL` are unset.
 Change both variables together so the token stays paired with its intended server.
+
+## Editing checklist items
+
+Use `edit_task` with write access. Send the exact Markdown just read as
+`expectedNotes` and an `itemEdit` object. Indexes are zero-based across the
+whole note and ignore fenced code. Use one operation per call.
+
+```json
+{"id":"TASK_UUID","expectedNotes":"- [ ] Read","itemEdit":{"action":"add","index":0,"value":"Discuss"}}
+```
+
+- `add` inserts after the index. Use 0 to start a first checklist.
+- `rename` takes an index and a replacement `value`.
+- `move` takes an index and a final index `to`.
+- `delete` removes the indexed item.
+
+Do not combine these operations with `notes` or `checklist`. On conflict or
+an uncertain response, read the note again before deciding whether to retry.
+Rule tools accept `resetChecks` to start new occurrences with cleared checkboxes.
+Agent tokens cannot create, inspect or revoke public links.

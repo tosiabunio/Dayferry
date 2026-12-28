@@ -17,7 +17,7 @@ export interface MenuItem {
 }
 
 /** Room the panel needs, roughly, to open below its button or to the left of its right edge. */
-const PANEL_HEIGHT = 200;
+const PANEL_HEIGHT = 310;
 const PANEL_WIDTH = 180;
 const GAP = 6;
 
@@ -26,7 +26,8 @@ const GAP = 6;
  * of the screen. It is fixed to the window, so no scrolling box around the button clips it.
  */
 function placePanel(button: DOMRect): CSSProperties {
-  const up = button.bottom + PANEL_HEIGHT > window.innerHeight && button.top > PANEL_HEIGHT;
+  const below = window.innerHeight - button.bottom;
+  const up = below < PANEL_HEIGHT && button.top > below;
   const vertical = up
     ? { bottom: window.innerHeight - button.top + GAP }
     : { top: button.bottom + GAP };
@@ -34,7 +35,12 @@ function placePanel(button: DOMRect): CSSProperties {
     button.right < PANEL_WIDTH
       ? { left: button.left }
       : { right: document.documentElement.clientWidth - button.right };
-  return { ...vertical, ...horizontal };
+  return {
+    ...vertical,
+    ...horizontal,
+    maxHeight: Math.max(button.top, below) - 2 * GAP,
+    overflowY: 'auto',
+  };
 }
 
 /**

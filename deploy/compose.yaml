@@ -7,6 +7,7 @@ services:
     restart: unless-stopped
     environment:
       APP_ENV: production
+      LIST_SHARING: ${LIST_SHARING:-false}
       DEV_SIGN_IN: 'false'
       DATABASE_PATH: /data/dayferry.db
       PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in deploy/.env}

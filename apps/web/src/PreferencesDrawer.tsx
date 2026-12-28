@@ -2,7 +2,7 @@ import { LanguagePicker } from './LanguagePicker.tsx';
 import { msg, unitName } from './i18n.ts';
 import type { ColumnCount, Settings, SettingsPatch, Size } from '@dayferry/domain';
 import { Check, Download, X } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useState, useEffect, useId, useRef, type ReactNode } from 'react';
 import { IconButton } from './IconButton.tsx';
 import { ACCENTS, accentColours, DEFAULT_ACCENT } from './look.ts';
 import { useModal } from './modal.ts';
@@ -31,6 +31,9 @@ export function PreferencesDrawer({
   onChange: (patch: SettingsPatch) => void;
   onClose: () => void;
 }) {
+  const [remember, setRemember] = useState(
+    () => localStorage.getItem('remember-checklists') === '1',
+  );
   const SIZES: { value: Size; label: string }[] = [
     { value: 's', label: msg('Small') },
     { value: 'm', label: msg('Medium') },
@@ -187,6 +190,19 @@ export function PreferencesDrawer({
             />
           </Group>
 
+          <Group title={msg('Checklist')}>
+            <Switch
+              label={msg('Remember expanded checklists on this device')}
+              checked={remember}
+              onChange={(v) => {
+                setRemember(v);
+                localStorage.setItem('remember-checklists', v ? '1' : '0');
+                if (!v)
+                  for (const k of Object.keys(localStorage))
+                    if (k.startsWith('dayferry-expanded-')) localStorage.removeItem(k);
+              }}
+            />
+          </Group>
           <Group title={msg('Time')}>
             <div className="prefs__row prefs__row--stacked">
               <label className="prefs__label" htmlFor={zoneId}>

@@ -114,3 +114,74 @@ export function setChecked(notes: string, index: number | 'all', checked: boolea
   }
   return parts.join('');
 }
+
+export type ItemEdit =
+  | { action: 'add'; value: string; index: number }
+  | { action: 'rename'; index: number; value: string }
+  | { action: 'delete'; index: number }
+  | { action: 'move'; index: number; to: number };
+
+/** Indices refer to parsed Markdown items. Move item contents, leaving prose, list markers and separators in place. */
+export function editItem(notes: string, edit: ItemEdit): string {
+  const items = checklist(notes);
+  const parts = notes.split(/(\r\n?|\n)/);
+  const index = edit.index;
+  const item = items[index];
+  const value = 'value' in edit ? edit.value.trim() : '';
+  if ('value' in edit && (!value || /[\r\n]/.test(value))) return notes;
+  const newline = parts[1] ?? '\n';
+  if (edit.action === 'add') {
+    if (!items.length && index === 0)
+      return notes + (notes ? newline + newline : '') + '- [ ] ' + value;
+    if (!item) return notes;
+    const line = parts[item.line * 2]!;
+    const prefix = line.slice(0, line.search(/\[[ xX]\]/));
+    let at = item.line * 2;
+    while (
+      at + 2 < parts.length &&
+      /^\s{2,}\S/.test(parts[at + 2]!) &&
+      !LIST_ITEM.test(parts[at + 2]!)
+    )
+      at += 2;
+    parts.splice(at + 1, 0, newline, prefix + '[ ] ' + value);
+  } else if (!item) return notes;
+  else if (edit.action === 'rename') {
+    const at = item.line * 2;
+    parts[at] = parts[at]!.slice(0, parts[at]!.length - item.text.length) + value;
+  } else {
+    const slots = items.map(({ line }) => {
+      const start = line * 2;
+      let end = start;
+      while (
+        end + 2 < parts.length &&
+        /^\s{2,}\S/.test(parts[end + 2]!) &&
+        !LIST_ITEM.test(parts[end + 2]!)
+      )
+        end += 2;
+      const prefix = parts[start]!.search(/\[[ xX]\]/);
+      return {
+        start,
+        end,
+        prefix,
+        body: parts
+          .slice(start, end + 1)
+          .join('')
+          .slice(prefix),
+      };
+    });
+    if (edit.action === 'delete') {
+      const { start, end } = slots[index]!;
+      if (end + 1 < parts.length) parts.splice(start, end - start + 2);
+      else parts.splice(Math.max(0, start - 1));
+    } else {
+      if (!slots[edit.to]) return notes;
+      const bodies = slots.map((s) => s.body);
+      bodies.splice(edit.to, 0, ...bodies.splice(index, 1));
+      for (let i = slots.length - 1; i >= 0; i--) {
+        const { start, end, prefix } = slots[i]!;
+        parts.splice(start, end - start + 1, parts[start]!.slice(0, prefix) + bodies[i]!);
+      }
+    }
+  }
+  return parts.join('');
+}

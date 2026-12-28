@@ -1,11 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, SlidersHorizontal, RotateCcw } from 'lucide-react';
-import { displayTime, fresh, remaining, restoreTimer, toggle } from './timer.ts';
+import type { Todo } from '@dayferry/domain';
+import {
+  breakMinutes,
+  breakSession,
+  preference,
+  displayTime,
+  fresh,
+  remaining,
+  restoreTimer,
+  toggle,
+} from './timer.ts';
 import { msg } from './i18n.ts';
 import { IconButton } from './IconButton.tsx';
 
 const KEY = 'dayferry-focus-clock';
 export function FocusBar({
+  tasks,
+  linked,
+  link,
   active,
   exit,
   hide,
@@ -13,6 +26,9 @@ export function FocusBar({
   tint,
   setTint,
 }: {
+  tasks: Todo[];
+  linked: string;
+  link: (value: string) => void;
   active: boolean;
   exit: () => void;
   hide: boolean;
@@ -25,6 +41,11 @@ export function FocusBar({
   const [sound, setSound] = useState(() => sessionStorage.getItem(KEY + '-audio') === '1');
   const [notify, setNotify] = useState(() => sessionStorage.getItem(KEY + '-notify') === '1');
   const [showTimer, setShowTimer] = useState(() => localStorage.getItem(KEY + '-visible') !== '0');
+  const [short, setShort] = useState(() => preference(localStorage.getItem(KEY + '-short'), 5));
+  const [long, setLong] = useState(() => preference(localStorage.getItem(KEY + '-long'), 15));
+  const [auto, setAuto] = useState(() => sessionStorage.getItem(KEY + '-auto') === '1');
+  const [count, setCount] = useState(() => Number(sessionStorage.getItem(KEY + '-count')) || 0);
+  const length = breakMinutes(count, short, long);
   const [settings, setSettings] = useState(false);
   const [custom, setCustom] = useState(String(clock.minutes));
   const audio = useRef<AudioContext | null>(null);
@@ -78,7 +99,15 @@ export function FocusBar({
   useEffect(() => {
     if (!finished || !clock.deadline || alerted.current === clock.deadline) return;
     alerted.current = clock.deadline;
-    setClock({ ...clock, deadline: null, remaining: 0 });
+    const completed = count + Number(clock.phase === 'work');
+    setCount(completed);
+    sessionStorage.setItem(KEY + '-count', String(completed));
+    // After sleep start only the next phase; do not fabricate elapsed work.
+    const next =
+      clock.phase === 'work'
+        ? breakSession(clock.minutes, breakMinutes(completed, short, long))
+        : fresh(clock.minutes);
+    setClock(auto ? toggle(next, Date.now()) : { ...clock, deadline: null, remaining: 0 });
     if (sound && audio.current) {
       const ctx = audio.current;
       const osc = ctx.createOscillator(),
@@ -101,7 +130,7 @@ export function FocusBar({
           .catch(() => {});
       }
     }
-  }, [clock, finished, sound, notify, endText]);
+  }, [clock, finished, sound, notify, endText, count, auto, short, long]);
   function start(session = clock) {
     if (sound) unlock();
     const at = Date.now();
@@ -136,6 +165,59 @@ export function FocusBar({
       </div>
       {settings && (
         <div className="focus-options">
+          <label>
+            {msg('Focus task')}{' '}
+            <select className="input" value={linked} onChange={(e) => link(e.target.value)}>
+              <option value="">{msg('No task')}</option>
+              {tasks.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.text}
+                </option>
+              ))}
+            </select>
+          </label>
+          {(['short', 'long'] as const).map((kind) => (
+            <label key={kind}>
+              {kind === 'short' ? msg('Short break (min)') : msg('Long break (min)')}
+              <input
+                className="input"
+                type="number"
+                min={1}
+                max={180}
+                defaultValue={kind === 'short' ? short : long}
+                onChange={(e) => {
+                  if (e.target.value && e.target.validity.valid) {
+                    const value = Number(e.target.value);
+                    (kind === 'short' ? setShort : setLong)(value);
+                    localStorage.setItem(KEY + '-' + kind, String(value));
+                  }
+                }}
+                onBlur={(e) => {
+                  e.target.value = String(kind === 'short' ? short : long);
+                }}
+              />
+            </label>
+          ))}
+          <label>
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => {
+                setAuto(e.target.checked);
+                sessionStorage.setItem(KEY + '-auto', e.target.checked ? '1' : '0');
+              }}
+            />
+            {msg('Automatic cycles')}
+          </label>
+          <button
+            className="date-action"
+            onClick={() => {
+              setCount(0);
+              sessionStorage.removeItem(KEY + '-count');
+            }}
+          >
+            {msg('Reset count')}
+          </button>
           <label>
             <input
               type="checkbox"
@@ -197,13 +279,17 @@ export function FocusBar({
       {(showTimer || !idle) && (
         <div className="focus-line focus-controls">
           {clock.phase === 'break' && !finished && <span>{msg('Break')}</span>}
+          {count > 0 && <small>{msg('Sessions: {0}', count)}</small>}
           <span role="timer">{time}</span>
           {finished ? (
             <>
               <span role="status">{endText}</span>
               {clock.phase === 'work' && (
-                <button className="button" onClick={() => start(fresh(clock.minutes, 'break'))}>
-                  {msg('5 min break')}
+                <button
+                  className="button"
+                  onClick={() => start(breakSession(clock.minutes, length))}
+                >
+                  {msg('{0} min break', length)}
                 </button>
               )}
             </>

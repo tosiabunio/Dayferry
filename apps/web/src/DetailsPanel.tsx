@@ -1,3 +1,4 @@
+import { request } from './api.ts';
 import { NoteImages } from './NoteImages.tsx';
 import { FormatBar, formatShortcut } from './FormatBar.tsx';
 import { msg, locale, pack } from './i18n.ts';
@@ -86,22 +87,29 @@ export function DetailsPanel({
 }) {
   const dialog = useModal();
   const kind = rowKind(todo.text);
-  const previous =
+  type Earlier = { occurrence: string; notes: string };
+  const [remote, setRemote] = useState<Earlier | null | undefined>();
+  useEffect(() => {
+    if (!todo.ruleId) return;
+    let live = true;
+    void request<{ previous: Earlier | null }>('GET', '/api/todos/' + todo.id + '/previous')
+      .then((r) => {
+        if (live) setRemote(r.previous);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [todo.id, todo.ruleId]);
+  const local =
     todo.ruleId && todo.occurrence
       ? [...store.getState().todos.values()]
           .filter(
-            (t) =>
-              t.ruleId === todo.ruleId &&
-              t.occurrence &&
-              t.occurrence < todo.occurrence! &&
-              t.day === todo.day &&
-              !t.done &&
-              t.notes &&
-              t.notes !== todo.notes &&
-              !todo.notes.endsWith('\n\n' + t.notes),
+            (t) => t.ruleId === todo.ruleId && t.occurrence && t.occurrence < todo.occurrence!,
           )
           .sort((a, b) => b.occurrence!.localeCompare(a.occurrence!))[0]
       : undefined;
+  const previous = local && (!remote || local.occurrence! >= remote.occurrence) ? local : remote;
   const [title, setTitle] = useState(todo.text);
   const [notes, setNotes] = useState(todo.notes);
   const [mode, setMode] = useState<'write' | 'preview'>(todo.notes ? 'preview' : 'write');
@@ -252,6 +260,36 @@ export function DetailsPanel({
             <button
               type="button"
               className="date-action"
+              onClick={() => {
+                close();
+                store.duplicate(store.getState().todos.get(todo.id) ?? todo);
+              }}
+            >
+              {msg('Duplicate task')}
+            </button>
+            <button
+              type="button"
+              className="date-action"
+              onClick={() => {
+                close();
+                store.moveEdge(todo, false);
+              }}
+            >
+              {msg('Move to top')}
+            </button>
+            <button
+              type="button"
+              className="date-action"
+              onClick={() => {
+                close();
+                store.moveEdge(todo, true);
+              }}
+            >
+              {msg('Move to bottom')}
+            </button>
+            <button
+              type="button"
+              className="date-action"
               disabled={todo.day === today}
               onClick={() => move({ day: today })}
             >
@@ -334,26 +372,64 @@ export function DetailsPanel({
 
           {todo.ruleId && (
             <div className="series-actions">
-              {previous && (
-                <details>
-                  <summary>
-                    {msg('Earlier occurrence')} · {previous.occurrence}
-                  </summary>
-                  <p className="earlier-note">{previous.notes}</p>
-                  <button
-                    type="button"
-                    className="date-action"
-                    disabled={notes.length + previous.notes.length + 2 > NOTES_MAX}
-                    onClick={() => {
-                      editNotes([notes, previous.notes].filter(Boolean).join('\n\n'));
-                      saveNotes();
-                      setMode('preview');
-                    }}
-                  >
-                    {msg('Append earlier notes')}
-                  </button>
-                </details>
+              {rule && notes !== (rule.notes ?? '') && todo.occurrence && (
+                <button
+                  type="button"
+                  className="date-action"
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        msg('Replace template notes for this and future unedited occurrences?'),
+                      )
+                    )
+                      return;
+                    saveNotes();
+                    store.updateRule(
+                      rule.id,
+                      { notes },
+                      todo.occurrence! > rule.startDate ? { from: todo.occurrence! } : undefined,
+                    );
+                  }}
+                >
+                  {msg('Use notes for future occurrences')}
+                </button>
               )}
+              {previous?.notes &&
+                notes !== previous.notes &&
+                !notes.endsWith('\n\n' + previous.notes) && (
+                  <details>
+                    <summary>
+                      {msg('Earlier occurrence')} · {previous.occurrence}
+                    </summary>
+                    <p className="earlier-note">{previous.notes}</p>
+                    {notes && (
+                      <button
+                        type="button"
+                        className="date-action"
+                        onClick={() => {
+                          if (!window.confirm(msg('Replace the current notes?'))) return;
+                          editNotes(previous.notes);
+                          saveNotes();
+                          setMode('preview');
+                        }}
+                      >
+                        {msg('Copy earlier notes')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="date-action"
+                      disabled={notes.length + previous.notes.length + 2 > NOTES_MAX}
+                      onClick={() => {
+                        editNotes([notes, previous.notes].filter(Boolean).join('\n\n'));
+                        saveNotes();
+                        setMode('preview');
+                      }}
+                    >
+                      {msg('Append earlier notes')}
+                    </button>
+                  </details>
+                )}
               {checklist(notes).some((i) => i.checked) && (
                 <button
                   type="button"

@@ -112,6 +112,7 @@ it('upgrades a populated phase 11 database without changing tasks or issuing tok
       '0007_calendar',
       '0008_highlights',
       '0009_images',
+      '0010_routines_and_shares',
     ]);
     expect(db.prepare('SELECT * FROM recurring_rules').get()).toMatchObject({
       text: 'Read',

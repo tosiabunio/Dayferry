@@ -141,6 +141,7 @@ export function createTodo(
   input: TodoPlace & {
     highlight?: Highlight | null | undefined;
     id?: string | undefined;
+    notes?: string | undefined;
     text: string;
   },
   now: Date,
@@ -183,8 +184,8 @@ export function createTodo(
       position = positionBetween(before === after ? null : before, after);
     } else position = positionAfter(placesIn(db, input).at(-1)?.position ?? null);
     db.prepare(
-      `INSERT INTO todos (id, text, day, list_id, position, created_at, updated_at, edited_at, rolled_from, highlight)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO todos (id, text, day, list_id, position, created_at, updated_at, edited_at, rolled_from, highlight,notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)`,
     ).run(
       id,
       input.text,
@@ -196,6 +197,7 @@ export function createTodo(
       editedAt ?? at,
       rolledFrom,
       input.highlight ?? null,
+      input.notes ?? '',
     );
     return getTodo(db, id);
   })();

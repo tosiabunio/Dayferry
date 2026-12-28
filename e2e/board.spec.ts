@@ -250,3 +250,32 @@ test.describe('on a phone', () => {
     await expect(columns(page).first()).toHaveAttribute('data-day', day);
   });
 });
+
+test('multiline paste, literal duplicate and move to either end', async ({ page }, info) => {
+  const section = today(page);
+  const first = unique('Paste', info) + ' every day';
+  const last = unique('Bottom', info);
+  const input = section.getByPlaceholder('Add a to-do');
+  await input.evaluate(
+    (el, text) => {
+      const data = new DataTransfer();
+      data.setData('text/plain', text);
+      el.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    },
+    first + '\n\n' + last,
+  );
+  await page.getByRole('button', { name: 'Add tasks', exact: true }).click();
+  const rows = section.locator('li.todo');
+  const row = rows.filter({ hasText: first }).first();
+  await expect(row.locator('.todo__marker--repeat')).toHaveCount(0);
+  await row.locator('.todo__edit').press('ControlOrMeta+d');
+  await expect(rows.filter({ hasText: first })).toHaveCount(2);
+  for (const edge of ['top', 'bottom']) {
+    const task = rows.filter({ hasText: last });
+    await task.locator('.todo__edit').press('Shift+Enter');
+    await page.getByRole('button', { name: 'Move to ' + edge, exact: true }).click();
+    await expect(edge === 'top' ? rows.first() : rows.last()).toContainText(last);
+  }
+});

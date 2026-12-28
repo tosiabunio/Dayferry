@@ -1,3 +1,4 @@
+import { itemEdit } from './itemEdit.ts';
 import { z } from 'zod';
 import { highlight } from './highlight.ts';
 import {
@@ -24,6 +25,7 @@ const date = z.iso.date();
 const place = { day: date.optional(), listId: id.optional() };
 const after = id.nullable().describe('UUID of the previous sibling, or null to put first');
 const repeat = {
+  resetChecks: z.boolean().optional(),
   highlight,
   weekdays: z
     .array(z.int().min(0).max(6))
@@ -81,13 +83,15 @@ export const agentTools: Tool[] = [
     'edit_task',
     'PATCH',
     'todos/:id',
-    'Change the title, notes, highlight or completion of one task.',
+    'Edit a task. For itemEdit supply expectedNotes with the exact current Markdown. Zero-based index. Add after index (0 for an empty list), rename, delete, or move to final index to.',
     z.strictObject({
       id,
       text: text.optional(),
       highlight,
       notes: z.string().max(50000).optional(),
       done: z.boolean().optional(),
+      expectedNotes: z.string().max(50000).optional(),
+      itemEdit: itemEdit.optional(),
       checklist: z
         .strictObject({
           index: z.int().nonnegative(),

@@ -25,6 +25,7 @@ const schema = z.object({
   DEV_SIGN_IN: z.enum(['true', 'false']).default('false'),
   SESSION_TTL_DAYS: z.coerce.number().positive().default(90),
   // Requests a minute one address may make while not signed in; 0 turns the limit off.
+  LIST_SHARING: z.enum(['true', 'false']).optional(),
   RATE_LIMIT_PER_MINUTE: optional(z.coerce.number().int().min(0)),
 });
 
@@ -55,6 +56,7 @@ export interface Config {
   devSignIn: boolean;
   sessionTtlMs: number;
   /** Requests a minute one address may make while not signed in; null: any number. */
+  listSharing: boolean;
   rateLimitPerMinute: number | null;
 }
 
@@ -104,6 +106,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     allowedEmail: e.ALLOWED_EMAIL?.toLowerCase() ?? null,
     devSignIn: e.DEV_SIGN_IN === 'true',
     sessionTtlMs: e.SESSION_TTL_DAYS * 24 * 60 * 60 * 1000,
+    listSharing:
+      e.LIST_SHARING === undefined ? e.APP_ENV !== 'production' : e.LIST_SHARING === 'true',
     rateLimitPerMinute: (e.RATE_LIMIT_PER_MINUTE ?? 120) || null,
   };
   assertSafe(config);

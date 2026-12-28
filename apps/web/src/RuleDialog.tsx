@@ -117,6 +117,7 @@ function RuleForm({
       ? task.occurrence
       : (rule?.startDate ?? task?.day ?? today);
   const [highlight, setHighlight] = useState(template?.highlight ?? null);
+  const [reset, setReset] = useState(!!rule?.resetChecks);
   const [notes, setNotes] = useState(template?.notes ?? '');
   const [weekdays, setDays] = useState(rule?.weekdays ?? []);
   const [text, setText] = useState(template?.text ?? '');
@@ -135,6 +136,7 @@ function RuleForm({
       : [];
   if (typeof result !== 'string') {
     result.notes = notes;
+    if (!single) result.resetChecks = reset;
     result.highlight = highlight;
     result.weekdays = unit === 'week' ? weekdays : [];
     if (rule && unit === rule.unit && startDate === first && (unit === 'month' || unit === 'year'))
@@ -194,6 +196,12 @@ function RuleForm({
         >
           {msg('Clear checks in template')}
         </button>
+      )}
+      {!single && (
+        <label>
+          <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />{' '}
+          {msg('Start each occurrence with unchecked items')}
+        </label>
       )}
       <HighlightPicker value={highlight} onChange={setHighlight} />
       {!single && (

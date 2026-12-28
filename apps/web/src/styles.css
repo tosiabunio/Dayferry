@@ -3071,7 +3071,7 @@ kbd + kbd {
 .row-checklist label:hover {
   background: var(--hover);
 }
-.row-checklist input {
+.row-checklist input[type='checkbox'] {
   flex: none;
   width: 16px;
   height: 16px;
@@ -3095,4 +3095,131 @@ kbd + kbd {
     min-height: 42px;
     padding-block: 10px;
   }
+}
+
+button.todo__marker {
+  padding: 3px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+}
+.checklist-toggle[data-complete='true'] {
+  color: light-dark(#116237, #86d69d);
+  background: rgba(41, 162, 94, 0.12);
+}
+.check-item,
+.item-editor {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.check-item label,
+.item-editor input {
+  flex: 1;
+  min-width: 0;
+}
+.check-item label span {
+  min-width: 0;
+}
+.row-checklist button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 4px;
+  cursor: pointer;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.row-checklist button:hover,
+button.todo__marker:hover,
+.drop-item {
+  background: var(--hover);
+  color: var(--text);
+}
+.row-checklist .item-grip {
+  touch-action: none;
+  cursor: grab;
+}
+.drop-item {
+  outline: 1px dashed var(--accent);
+}
+.item-add {
+  font: inherit;
+}
+@media (hover: hover) {
+  .check-item:not(:hover):not(:focus-within) > button {
+    opacity: 0;
+  }
+}
+@media (pointer: coarse) {
+  .row-checklist button {
+    min-width: 32px;
+    min-height: 40px;
+  }
+}
+
+.share-dialog {
+  width: min(420px, 95vw);
+  overflow-wrap: anywhere;
+}
+.share-dialog[open] {
+  display: grid;
+  gap: 12px;
+}
+.share-dialog h2,
+.share-dialog p {
+  margin: 0;
+}
+.share-dialog textarea,
+.share-dialog input {
+  width: 100%;
+  display: block;
+}
+.public-list {
+  max-width: 620px;
+  margin: auto;
+  height: 100dvh;
+  padding: 36px 22px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.public-list p {
+  white-space: pre-wrap;
+}
+.public-list ul {
+  padding: 0;
+}
+.public-list li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.public-list input:checked + span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.public-list a {
+  color: inherit;
+}
+
+.todo[data-current] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.focus-options select {
+  max-width: min(220px, 60vw);
+}
+.focus-options input[type='number'] {
+  width: 70px;
+}
+.focus-options {
+  max-height: 40dvh;
+  overflow: auto;
 }

@@ -3,13 +3,12 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { PublicView } from './Sharing.tsx';
 import { App } from './App.tsx';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+  <StrictMode>{location.pathname === '/share' ? <PublicView /> : <App />}</StrictMode>,
 );
 
 // Keeps the app's files on the device, so that it opens offline (service-worker.js). Not while

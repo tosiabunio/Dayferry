@@ -235,3 +235,32 @@ test('focus timer and checklist edits survive offline reload and replay', async 
   await context.setOffline(false);
   await expect.poll(async () => (await onServer(page)).get(text)?.notes).toBe('- [x] Supplies');
 });
+
+test('offline item rename cannot overwrite a newer checklist from another device', async ({
+  page,
+  context,
+}, info) => {
+  const title = unique('Device conflict', info);
+  const row = await addTodo(page, today(page), title);
+  const id = await row.getAttribute('data-id');
+  await row.locator('.todo__edit').press('Shift+Enter');
+  const dialog = page.locator('.details');
+  const saved = answered(page, 'PATCH', /^\/api\/todos\//);
+  await dialog.getByRole('textbox', { name: 'Notes' }).fill('- [ ] First');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await saved;
+  await context.setOffline(true);
+  await row.locator('.checklist-toggle').click();
+  await row.getByRole('button', { name: 'Edit item 1' }).click();
+  const field = row.getByLabel('Checklist item');
+  await field.fill('Local');
+  await field.press('Enter');
+  await expect(banner(page)).toContainText('1 change waits');
+  const response = await page.request.patch('/api/todos/' + id, {
+    data: { notes: '- [ ] Remote' },
+  });
+  expect(response.ok()).toBe(true);
+  await context.setOffline(false);
+  await expect(row.getByText('Remote')).toBeVisible();
+  await expect.poll(async () => (await onServer(page)).get(title)?.notes).toBe('- [ ] Remote');
+});

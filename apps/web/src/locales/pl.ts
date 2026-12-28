@@ -2,6 +2,68 @@ import { dateParts, weekday } from '@dayferry/domain';
 import type { english } from './en.ts';
 
 export const messages = {
+  'Replace the current notes?': 'Zastąpić bieżącą notatkę?',
+  'Copy earlier notes': 'Skopiuj poprzednią notatkę',
+
+  'Schedule for “{0}”': 'Harmonogram zadania „{0}”',
+  'Notes for “{0}”': 'Notatki zadania „{0}”',
+
+  'Automatic cycles': 'Automatyczne cykle',
+  'Short break (min)': 'Krótka przerwa (min)',
+  'Long break (min)': 'Długa przerwa (min)',
+  'Reset count': 'Wyzeruj licznik',
+  'Sessions: {0}': 'Sesje: {0}',
+  'Focus task': 'Zadanie do sesji',
+  'No task': 'Bez zadania',
+  '{0} min break': 'Przerwa {0} min',
+
+  'Replace template notes for this and future unedited occurrences?':
+    'Zastąpić notatki w tym i kolejnych niezmienionych wystąpieniach?',
+  'Use notes for future occurrences': 'Zastosuj notatki do kolejnych wystąpień',
+
+  'Share list': 'Udostępnij listę',
+  Message: 'Wiadomość',
+  'Link expires': 'Ważność linku',
+  'Shared link': 'Link do listy',
+  'One day': 'Jeden dzień',
+  'One week': 'Tydzień',
+  '30 days': '30 dni',
+  Never: 'Bezterminowo',
+  'Create link': 'Utwórz link',
+  'Copy link': 'Kopiuj link',
+  'Revoke link': 'Unieważnij link',
+  'This list is unavailable.': 'Lista jest niedostępna.',
+  'Could not access the link. Check your connection.': 'Błąd dostępu do linku. Sprawdź połączenie.',
+  'Revoke the current link to create another one.': 'Unieważnij obecny link, aby utworzyć kolejny.',
+  'Sharing is disabled on this server.': 'Udostępnianie jest wyłączone na tym serwerze.',
+  'Anyone with the link can read current and future task titles and completion status. Notes and images stay private.':
+    'Każdy z linkiem zobaczy tytuły i stan obecnych oraz przyszłych zadań. Notatki i obrazy pozostaną prywatne.',
+
+  'Start each occurrence with unchecked items':
+    'Zaczynaj każde wystąpienie z odznaczonymi pozycjami',
+
+  'Duplicate task': 'Duplikuj zadanie',
+  'Duplicate list': 'Duplikuj listę',
+  'Copy of {0}': 'Kopia — {0}',
+  'Move to top': 'Na początek',
+  'Move to bottom': 'Na koniec',
+  'Paste up to 100 lines, each up to 1000 characters.':
+    'Wklej maksymalnie 100 wierszy po 1000 znaków.',
+  'Add tasks': 'Dodaj zadania',
+  'Create {0} separate tasks without repeating schedules?':
+    'Utworzyć osobne zadania ({0}) bez reguł powtarzania?',
+
+  'Remember expanded checklists on this device':
+    'Pamiętaj rozwinięte listy kontrolne na tym urządzeniu',
+  'Add item': 'Dodaj pozycję',
+  'Move item {0}': 'Przenieś pozycję {0}',
+  'Edit item {0}': 'Edytuj pozycję {0}',
+  'Checklist item': 'Pozycja listy kontrolnej',
+  'Save item': 'Zapisz pozycję',
+  'Delete item': 'Usuń pozycję',
+  'Checklist changed. Cancel and try again.': 'Lista się zmieniła. Anuluj i spróbuj ponownie.',
+  'Note is too long.': 'Notatka jest za długa.',
+
   'Show timer': 'Pokaż minutnik',
   'Original date': 'Pierwotna data',
   'Focus mode': 'Tryb skupienia',

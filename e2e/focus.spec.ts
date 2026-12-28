@@ -201,3 +201,97 @@ test('the progress button toggles an inline checklist without editing the title'
     'Notes\n- [ ] **Charger**\n- [x] Laptop',
   );
 });
+
+test('inline add, edit, reorder, undo, delete and remember checklist', async ({ page }, info) => {
+  const row = await addTodo(page, today(page), unique('Garden', info));
+  const dialog = await details(page, row);
+  await dialog.getByRole('textbox', { name: 'Notes' }).fill('## Plants\n- [ ] Basil\n- [x] Mint');
+  await button(dialog, 'Close').click();
+  await button(page, 'Account').click();
+  await page.getByRole('menuitem', { name: 'Preferences' }).click();
+  await page.getByRole('switch', { name: /Remember expanded/ }).click();
+  await page.keyboard.press('Escape');
+  await row.locator('.checklist-toggle').click();
+  await row.locator('.item-add').click();
+  const field = row.getByLabel('Checklist item', { exact: true });
+  await field.fill('Thyme');
+  await field.press('Enter');
+  await field.press('Escape');
+  await expect(row.locator('.checklist-toggle')).toHaveText('1/3');
+  await button(row, 'Edit item 3').click();
+  await field.fill('Dill');
+  await field.press('Enter');
+  await button(row, 'Move item 3').press('Alt+ArrowUp');
+  const labels = row.locator('.check-item label');
+  await expect(labels).toHaveText(['Basil', 'Dill', 'Mint']);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(labels).toHaveText(['Basil', 'Mint', 'Dill']);
+  await button(row, 'Edit item 2').click();
+  const saved = answered(page, 'PATCH', /^\/api\/todos\//);
+  await button(row, 'Delete item').click();
+  await saved;
+  await expect(labels).toHaveText(['Basil', 'Dill']);
+  await page.keyboard.press('f');
+  await expect(row.locator('.checklist-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('f');
+  await expect(labels).toHaveText(['Basil', 'Dill']);
+  await page.reload();
+  await expect(labels).toHaveText(['Basil', 'Dill']);
+});
+test('timer links a task, cycles automatically and releases a completed task', async ({
+  page,
+}, info) => {
+  const title = unique('Draw', info);
+  const row = await addTodo(page, today(page), title);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('f');
+  await button(page, 'Focus settings').click();
+  await page.getByLabel('Focus task').selectOption({ label: title });
+  await expect(row).toHaveAttribute('data-current', 'true');
+  await page.getByLabel('Automatic cycles').check();
+  await page.getByLabel('Short break (min)').fill('2');
+  await button(page, 'Focus settings').click();
+  await page.getByLabel('Custom minutes').fill('1');
+  await page.clock.install();
+  await button(page, 'Start').click();
+  await page.clock.fastForward(62000);
+  await expect(page.getByText('Sessions: 1')).toBeVisible();
+  await expect(page.getByRole('timer')).toHaveText(/02:00|01:59/);
+  await page.clock.fastForward(121000);
+  await expect(page.getByRole('timer')).toHaveText(/01:00|00:59/);
+  await row.locator('.todo__check').click();
+  await expect(row).not.toHaveAttribute('data-current', 'true');
+});
+test('previous notes on different days, reusable template and shortcut to series', async ({
+  page,
+}, info) => {
+  const text = unique('Routine notes', info);
+  const day = (await today(page).getAttribute('data-day'))!;
+  const next = addDays(day, 1);
+  await page.request.post('/api/rules', {
+    data: { text, startDate: day, endDate: addDays(day, 3), unit: 'day', every: 1, notes: 'Base' },
+  });
+  await page.reload();
+  const first = today(page).locator('li.todo').filter({ hasText: text });
+  await first.locator('.todo__marker--repeat').click();
+  await expect(page.locator('.rule-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.request.patch('/api/todos/' + (await first.getAttribute('data-id')), {
+    data: { notes: 'Bring pencils', done: true },
+  });
+  await page.reload();
+  await button(page, 'Next day').click();
+  const row = page.locator('section[data-day="' + next + '"] li.todo').filter({ hasText: text });
+  const dialog = await details(page, row);
+  await dialog.getByText(/Earlier occurrence/).click();
+  await button(dialog, 'Append earlier notes').click();
+  await expect(dialog.getByText('Bring pencils', { exact: false }).first()).toBeVisible();
+  page.once('dialog', (d) => void d.accept());
+  const saved = answered(page, 'PATCH', /^\/api\/rules\//);
+  await button(dialog, 'Use notes for future occurrences').click();
+  await saved;
+  const result = await page.request.get('/api/rules');
+  expect(await result.json()).toContainEqual(
+    expect.objectContaining({ text, notes: 'Base\n\nBring pencils', startDate: next }),
+  );
+});

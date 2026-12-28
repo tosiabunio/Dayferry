@@ -109,6 +109,7 @@ function sortLists(lists: List[], tabs: readonly Tab[]): List[] {
 
 /** What a repeating to-do is made of, as the dialog fills it in. */
 export interface RuleInput {
+  resetChecks?: boolean;
   highlight?: Highlight | null;
   weekdays?: number[];
   notes?: string;
@@ -563,11 +564,28 @@ export class BoardStore {
 
   // To-dos
 
-  /** Adds a to-do at the end of a day or a list. Empty text adds nothing. */
-  create(place: Place, rawText: string): void {
+  /** Copies an independent open task, without its schedule or completion history. */
+  duplicate(todo: Todo, place: Place = placeOf(todo)) {
+    this.create(place, todo.text, { source: todo });
+  }
+  moveEdge(todo: Todo, last: boolean) {
+    const place = placeOf(todo);
+    this.move(
+      todo.id,
+      place,
+      last
+        ? (todosIn(this.state.todos, place)
+            .filter((t) => t.id !== todo.id)
+            .at(-1)?.id ?? null)
+        : null,
+    );
+  }
+  /** Bulk paste and duplicates keep literal titles, even those ending in a schedule. */
+  create(place: Place, rawText: string, literal?: { source?: Todo }): void {
+    const source = literal?.source;
     let text = normalizeText(rawText);
     if (!text) return;
-    if (place.day) {
+    if (!literal && place.day) {
       const parsed = parseRepeatText(text);
       if (parsed) {
         const rule = { ...parsed, startDate: place.day, endDate: null };
@@ -590,7 +608,8 @@ export class BoardStore {
     this.putTodo({
       id,
       text,
-      notes: '',
+      notes: source?.notes ?? '',
+      ...(source ? { highlight: source.highlight ?? null } : {}),
       done: false,
       doneAt: null,
       day: place.day ?? null,
@@ -601,7 +620,17 @@ export class BoardStore {
       createdAt: at,
       updatedAt: at,
     });
-    this.send(id, changes.createTodo({ ...place, id, text }));
+
+    this.send(
+      id,
+      changes.createTodo({
+        ...place,
+        id,
+        text,
+        ...(source ? { notes: source.notes, highlight: source.highlight ?? null } : {}),
+        ...(source?.imageIds?.length ? { copyImagesFrom: source.id } : {}),
+      }),
+    );
   }
 
   update(id: string, patch: UpdateTodoRequest, record = true): void {
@@ -638,7 +667,13 @@ export class BoardStore {
     if (!Object.keys(body).length) return;
     if (record) this.remember({ kind: 'update', todo: current, patch: prior, expected: body });
     this.putTodo(next);
-    this.send(id, changes.updateTodo(id, body));
+    this.send(
+      id,
+      changes.updateTodo(
+        id,
+        body.notes === undefined ? body : { ...body, expectedNotes: current.notes },
+      ),
+    );
   }
 
   /** Deletes a to-do, offering to undo it for a few seconds, and with `undoDelete` later. */
@@ -949,6 +984,8 @@ export class BoardStore {
     const rule = this.state.rules?.find((r) => r.id === id);
     if (!rule) return;
     const body: UpdateRuleRequest = {};
+    if (input.resetChecks !== undefined && input.resetChecks !== !!rule.resetChecks)
+      body.resetChecks = input.resetChecks;
     if (input.text !== undefined) {
       const text = normalizeText(input.text);
       if (!text) return;

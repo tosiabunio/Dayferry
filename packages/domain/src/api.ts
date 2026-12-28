@@ -81,6 +81,8 @@ export type Place = { day: CalendarDate; listId?: never } | { listId: string; da
  * show the to-do before the answer.
  */
 export type CreateTodoRequest = Place & {
+  notes?: string;
+  copyImagesFrom?: string;
   highlight?: Highlight | null;
   id?: string;
   text: string;
@@ -171,6 +173,7 @@ export interface MoveListRequest {
  * no earlier than today; each is then a to-do of its own, edited, moved, or deleted alone.
  */
 export interface Rule extends Recurrence {
+  resetChecks?: boolean;
   highlight?: Highlight | null;
   notes?: string;
   id: string;
@@ -181,6 +184,7 @@ export interface Rule extends Recurrence {
 
 /** `POST /api/rules`. Without an end date, the rule goes on for ever. */
 export interface CreateRuleRequest extends Omit<Recurrence, 'endDate' | 'anchorDay'> {
+  resetChecks?: boolean;
   highlight?: Highlight | null;
   notes?: string;
   sourceTodoId?: string;

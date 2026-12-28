@@ -1,3 +1,4 @@
+import { ShareDialog } from './Sharing.tsx';
 import { msg } from './i18n.ts';
 import { useModal } from './modal.ts';
 import type { List, Tab, Todo } from '@dayferry/domain';
@@ -31,6 +32,7 @@ export function ListColumn({
   drag: DragController;
   onDelete: () => void;
 }) {
+  const [sharing, setSharing] = useState(false);
   const [moving, setMoving] = useState(false);
   const [renaming, setRenaming] = useState(false);
   return (
@@ -78,10 +80,19 @@ export function ListColumn({
               disabled: tabs.length < 2,
               onSelect: () => setMoving(true),
             },
+            {
+              label: msg('Duplicate list'),
+              onSelect: () => {
+                const id = store.addList(list.tabId, msg('Copy of {0}', list.name));
+                if (id) for (const task of todos) store.duplicate(task, { listId: id });
+              },
+            },
+            { label: msg('Share list'), onSelect: () => setSharing(true) },
             { label: msg('Delete list'), onSelect: onDelete, danger: true },
           ]}
         />
       </header>
+      {sharing && <ShareDialog id={list.id} name={list.name} close={() => setSharing(false)} />}
       {moving && (
         <TabPicker
           tabs={tabs.filter((t) => t.id !== list.tabId)}

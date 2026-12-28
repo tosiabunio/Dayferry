@@ -157,3 +157,17 @@ schema change, use the previous code with its matching pre-upgrade backup.
 | Sign-in is refused | Check the selected Google account, test users and `ALLOWED_EMAIL`. |
 | App restarts repeatedly | Check `docker compose logs --tail=50 app`, the OAuth settings and write access to `/data`. |
 | Changes appear only after refreshing | Check proxy buffering and timeouts on `/api/events`. |
+
+## Optional list sharing
+
+Public links are disabled by default in production. To allow the owner to share
+individual undated lists, set `LIST_SHARING=true` in the container environment
+(or in `deploy/.env` for Compose) and recreate the app. Local and test instances
+enable sharing by default. Set `LIST_SHARING=false` to block new links and
+public reads. Existing links can work again when re-enabled unless they have
+expired or been revoked.
+
+Serve `/share` through the same frontend as the board. The token is in the
+URL fragment. The viewer sends it in the body of `POST /api/shared`. Keep
+request bodies out of logs and exclude API responses from proxy caches.
+Review active links after restoring a database snapshot.

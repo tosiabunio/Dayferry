@@ -1,8 +1,11 @@
-import type { Rule, Settings } from '@dayferry/domain';
+import type { Rule, Todo, Settings } from '@dayferry/domain';
 import { createContext } from 'react';
 
 /** What any row on the board may need from the board itself. */
 export interface BoardContextValue {
+  activeTask: string;
+  focus: boolean;
+  openRule: (rule: Rule, task: Todo) => void;
   bulletStyle: Settings['bulletStyle'];
   /** The repeating to-dos by id, for the marker that says what a row repeats. */
   rules: ReadonlyMap<string, Rule>;
@@ -15,6 +18,9 @@ export interface BoardContextValue {
 }
 
 export const BoardContext = createContext<BoardContextValue>({
+  activeTask: '',
+  focus: false,
+  openRule: () => {},
   bulletStyle: 'plain',
   rules: new Map(),
   openDetails: () => {},

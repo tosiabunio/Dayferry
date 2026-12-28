@@ -388,3 +388,41 @@ test('moves a populated list between tabs and a task to another list', async ({
   await expect(other).toContainText(text);
   await expect(list).not.toContainText(text);
 });
+
+test('duplicate a list and share just the original with an anonymous visitor', async ({
+  page,
+  browser,
+  isMobile,
+}, info) => {
+  await showLists(page, isMobile);
+  await addTab(page, unique('Share', info));
+  const name = unique('Trips', info);
+  const list = await addList(page, name);
+  const title = unique('Kyoto', info);
+  await addTodo(page, list, title);
+  const menu = list.getByRole('button', { name: /More for/ });
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Duplicate list' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Copy of ' + name }).getByText(title),
+  ).toBeVisible();
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Share list' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Share list' });
+  await dialog.getByLabel('Message').fill('Summer');
+  await dialog.getByText('Create link').click();
+  const link = await dialog.getByLabel('Shared link').inputValue();
+  const visitor = await browser.newPage({ locale: 'en-GB' });
+  try {
+    await visitor.goto(link);
+    await expect(visitor.getByText(title)).toBeVisible();
+    await expect(visitor.getByRole('checkbox')).toBeDisabled();
+    await expect(visitor.getByText('Summer')).toBeVisible();
+    await dialog.getByText('Revoke link').click();
+    await expect(dialog.getByText('Create link')).toBeVisible();
+    await visitor.reload();
+    await expect(visitor.getByText('This list is unavailable.')).toBeVisible();
+  } finally {
+    await visitor.close();
+  }
+});

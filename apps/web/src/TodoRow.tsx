@@ -1,8 +1,8 @@
+import { RowChecklist } from './RowChecklist.tsx';
 import { formatShortcut } from './FormatBar.tsx';
 import { msg, pack } from './i18n.ts';
 import {
   checklist,
-  setChecked,
   headingText,
   rowKind,
   TODO_TEXT_MAX,
@@ -45,6 +45,7 @@ export function TodoRow({
   drag,
   onHighlight,
   onToggle,
+  onDuplicate,
   onNotes,
   onSave,
   onDelete,
@@ -55,6 +56,7 @@ export function TodoRow({
   drag: DragController;
   onHighlight: (color: Highlight | null) => void;
   onToggle: () => void;
+  onDuplicate: () => void;
   onNotes: (notes: string) => void;
   onSave: (text: string) => void;
   onDelete: () => void;
@@ -67,7 +69,7 @@ export function TodoRow({
   const [draft, setDraft] = useState(todo.text);
   const field = useRef<HTMLTextAreaElement>(null);
   const cancelled = useRef(false);
-  const { rules, openDetails, bulletStyle } = useContext(BoardContext);
+  const { rules, openDetails, bulletStyle, openRule, activeTask, focus } = useContext(BoardContext);
   const rule = todo.ruleId ? rules.get(todo.ruleId) : undefined;
   const kind = rowKind(todo.text);
   const bullet =
@@ -75,7 +77,19 @@ export function TodoRow({
       ? bulletStyle
       : undefined;
   const items = checklist(todo.notes);
-  const [expanded, setExpanded] = useState(false);
+  const storageKey = 'dayferry-expanded-' + (focus ? 'focus-' : 'board-') + todo.id;
+  const [expanded, setOpen] = useState(
+    () =>
+      localStorage.getItem('remember-checklists') === '1' &&
+      localStorage.getItem(storageKey) === '1',
+  );
+  const setExpanded = (value: boolean) => {
+    setOpen(value);
+    if (localStorage.getItem('remember-checklists') === '1') {
+      if (value) localStorage.setItem(storageKey, '1');
+      else localStorage.removeItem(storageKey);
+    }
+  };
   const progress = useRef<HTMLButtonElement>(null);
   const count = items.filter((item) => item.checked).length;
   const checklistId = 'checklist-' + todo.id;
@@ -131,6 +145,7 @@ export function TodoRow({
     <li
       className={`todo todo--${kind}${todo.done ? ' todo--done' : ''}${editing ? ' todo--editing' : ''}`}
       data-highlight={todo.highlight}
+      data-current={activeTask === todo.id || undefined}
       data-id={todo.id}
       onPointerDown={editing ? undefined : (e) => drag.begin(e, todo.id, todo.text)}
     >
@@ -163,6 +178,12 @@ export function TodoRow({
           }}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+              e.preventDefault();
+              e.currentTarget.blur();
+              if (draft.trim()) onDuplicate();
+              return;
+            }
             if (formatShortcut(e, setDraft)) return;
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -182,10 +203,13 @@ export function TodoRow({
             type="button"
             className="todo__edit"
             aria-label={label}
-            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Shift+Enter"
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Shift+Enter Control+D Meta+D"
             onClick={startEditing}
             onKeyDown={(e) => {
-              if (e.altKey && moveFromKeyboard(e.key)) {
+              if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+                e.preventDefault();
+                onDuplicate();
+              } else if (e.altKey && moveFromKeyboard(e.key)) {
                 e.preventDefault();
               } else if (e.key === 'Enter' && e.shiftKey) {
                 e.preventDefault();
@@ -218,12 +242,15 @@ export function TodoRow({
               />
             )}
             {todo.ruleId && (
-              <span
+              <button
+                type="button"
+                aria-label={msg('Schedule for “{0}”', name)}
+                onClick={() => (rule ? openRule(rule, todo) : openDetails(todo.id))}
                 className="todo__marker todo__marker--repeat"
                 title={rule ? pack().describeRule(rule) : msg('Repeats')}
               >
                 <Repeat size={12} aria-hidden="true" />
-              </span>
+              </button>
             )}
             {todo.ruleId && todo.occurrence && todo.day && todo.occurrence !== todo.day && (
               <span className="todo__progress" title={msg('Original date')}>
@@ -235,6 +262,7 @@ export function TodoRow({
                 type="button"
                 ref={progress}
                 id={checklistId + '-toggle'}
+                data-complete={count === items.length}
                 className="todo__progress checklist-toggle"
                 title={msg('Checklist')}
                 aria-label={msg(
@@ -252,9 +280,15 @@ export function TodoRow({
               </button>
             )}
             {(todo.notes || todo.imageIds?.length) && (
-              <span className="todo__marker todo__marker--notes" title={msg('Has notes')}>
+              <button
+                type="button"
+                aria-label={msg('Notes for “{0}”', name)}
+                onClick={() => openDetails(todo.id)}
+                className="todo__marker todo__marker--notes"
+                title={msg('Has notes')}
+              >
                 <NotebookText size={12} aria-hidden="true" />
-              </span>
+              </button>
             )}
           </span>
         </span>
@@ -324,18 +358,7 @@ export function TodoRow({
             }
           }}
         >
-          {items.map((item, index) => (
-            <label key={item.line}>
-              <input
-                type="checkbox"
-                checked={item.checked}
-                onChange={(e) => onNotes(setChecked(todo.notes, index, e.currentTarget.checked))}
-              />
-              <span>
-                <InlineMarkdown text={item.text} />
-              </span>
-            </label>
-          ))}
+          <RowChecklist notes={todo.notes} save={onNotes} />
         </div>
       )}
     </li>

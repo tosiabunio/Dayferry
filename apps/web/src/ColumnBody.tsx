@@ -29,7 +29,7 @@ export function ColumnBody({
   drag: DragController;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const { showCompleted, offline } = use(BoardContext);
+  const { showCompleted, offline, focus } = use(BoardContext);
   const shown = showCompleted ? todos : todos.filter((t) => !t.done);
   return (
     <div
@@ -42,11 +42,12 @@ export function ColumnBody({
       <ul className="day__list">
         {shown.map((todo) => (
           <TodoRow
-            key={todo.id}
+            key={String(focus) + todo.id}
             todo={todo}
             drag={drag}
             onHighlight={(highlight) => store.update(todo.id, { highlight })}
             onToggle={() => store.update(todo.id, { done: !todo.done })}
+            onDuplicate={() => store.duplicate(store.getState().todos.get(todo.id) ?? todo)}
             onNotes={(notes) => store.update(todo.id, { notes })}
             onSave={(text) => store.update(todo.id, { text })}
             onDelete={() => store.remove(todo.id)}
@@ -60,6 +61,7 @@ export function ColumnBody({
           day={place.day}
           ref={input}
           label={newLabel}
+          onBatch={(rows) => rows.forEach((row) => store.create(place, row, {}))}
           onAdd={(text) => store.create(place, text)}
         />
       ) : (

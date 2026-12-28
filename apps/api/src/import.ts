@@ -43,6 +43,7 @@ const fileSchema = z.strictObject({
         text: todoText,
         unit: z.enum(RECURRENCE_UNITS),
         highlight,
+        resetChecks: z.boolean().optional(),
         notes: z.string().max(50000).default(''),
         weekdays: repeatDays.default([]),
         anchorDay: z.int().min(1).max(31).nullable().default(null),
@@ -188,7 +189,7 @@ function insert(db: Db, rows: ReturnType<typeof additions>, now: string) {
   for (const l of rows.lists)
     list.run(l.id, l.tabId, l.name, l.position, l.createdAt, l.updatedAt, l.deletedAt);
   const rule = db.prepare(
-    'INSERT INTO recurring_rules(id,text,unit,every,start_date,end_date,created_at,updated_at,deleted_at,notes,weekdays,anchor_day,highlight) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    'INSERT INTO recurring_rules(id,text,unit,every,start_date,end_date,created_at,updated_at,deleted_at,notes,weekdays,anchor_day,highlight,reset_checks) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
   );
   for (const r of rows.rules)
     rule.run(
@@ -205,6 +206,7 @@ function insert(db: Db, rows: ReturnType<typeof additions>, now: string) {
       JSON.stringify(r.weekdays),
       r.anchorDay,
       r.highlight ?? null,
+      Number(!!r.resetChecks),
     );
   const task = db.prepare(
     'INSERT INTO todos(id,text,notes,done,done_at,day,list_id,position,rule_id,occurrence,created_at,updated_at,edited_at,deleted_at,highlight) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -247,6 +249,7 @@ export async function importBackup(db: Db, body: unknown, apply: boolean, now: D
       '0006_repeating_tasks',
       '0007_calendar',
       '0008_highlights',
+      '0009_images',
     ].includes(file.schemaVersion)
   )
     throw badRequest('Unsupported backup version.');

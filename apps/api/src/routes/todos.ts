@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
+import { itemEdit } from '../itemEdit.ts';
 import {
   checklist,
   setChecked,
+  editItem,
   todayIn,
   type DaysResponse,
   type MoveTodoResponse,
@@ -37,7 +40,14 @@ const toPlace = (body: { day?: string | undefined; listId?: string | undefined }
   body.listId !== undefined ? { listId: body.listId } : { day: body.day! };
 
 const createBody = z
-  .strictObject({ id: z.uuid().optional(), ...place, highlight, text: todoText })
+  .strictObject({
+    id: z.uuid().optional(),
+    ...place,
+    notes: z.string().max(50000).optional(),
+    copyImagesFrom: uuid.optional(),
+    highlight,
+    text: todoText,
+  })
   .refine(onePlace, ONE_PLACE);
 
 const updateBody = z
@@ -46,6 +56,8 @@ const updateBody = z
     highlight,
     notes: z.string().max(50_000).optional(),
     done: z.boolean().optional(),
+    expectedNotes: z.string().max(50000).optional(),
+    itemEdit: itemEdit.optional(),
     checklist: z
       .strictObject({ index: z.int().nonnegative(), checked: z.boolean(), text: z.string().min(1) })
       .optional(),
@@ -76,6 +88,16 @@ export function registerTodoRoutes(app: FastifyInstance): void {
     return { today, from, to, todos: todosOnDays(db, from, to) };
   });
 
+  app.get('/api/todos/:id/previous', async (req, reply) => {
+    const task = getTodo(db, idParam(req.params));
+    const previous = db
+      .prepare(
+        'SELECT occurrence,notes FROM todos WHERE rule_id=? AND occurrence<? AND deleted_at IS NULL ORDER BY occurrence DESC LIMIT 1',
+      )
+      .get(task.ruleId, task.occurrence);
+    return reply.header('Cache-Control', 'no-store').send({ previous: previous ?? null });
+  });
+
   app.get('/api/trash', async (_req, reply) =>
     reply.header('cache-control', 'no-store').send(trash(db, now())),
   );
@@ -89,12 +111,29 @@ export function registerTodoRoutes(app: FastifyInstance): void {
     const again = body.id !== undefined && todoExists(db, body.id);
     const at = now();
     const edited = changedAt(req, at);
-    const todo = createTodo(
-      db,
-      { ...toPlace(body), id: body.id, text: body.text, highlight: body.highlight },
-      at,
-      edited,
-    );
+    const todo = db.transaction(() => {
+      const created = createTodo(
+        db,
+        {
+          ...toPlace(body),
+          id: body.id,
+          text: body.text,
+          notes: body.notes,
+          highlight: body.highlight,
+        },
+        at,
+        edited,
+      );
+      if (!again && body.copyImagesFrom) {
+        const source = getTodo(db, body.copyImagesFrom);
+        const copy = db.prepare(
+          'INSERT INTO task_images (id,todo_id,full,thumb) SELECT ?,?,full,thumb FROM task_images WHERE id=?',
+        );
+        for (const image of source.imageIds ?? []) copy.run(randomUUID(), created.id, image);
+        return getTodo(db, created.id);
+      }
+      return created;
+    })();
     if (again) return todo;
     changed(req, todo, { day: body.day ?? null, listId: body.listId ?? null });
     reply.status(201);
@@ -106,7 +145,26 @@ export function registerTodoRoutes(app: FastifyInstance): void {
     const at = now();
     const edited = changedAt(req, at);
     const before = getTodo(db, id);
-    const { checklist: change, ...patch } = parse(updateBody, req.body);
+    const {
+      checklist: change,
+      itemEdit: operation,
+      expectedNotes,
+      ...patch
+    } = parse(updateBody, req.body);
+    if (
+      expectedNotes !== undefined &&
+      before.notes !== expectedNotes &&
+      before.notes !== patch.notes
+    )
+      throw conflict('Notes changed on another device.');
+    if (operation) {
+      if (change || patch.notes !== undefined || expectedNotes === undefined)
+        throw conflict('Supply the current notes.');
+      const notes = editItem(before.notes, operation);
+      if (notes === before.notes || notes.length > 50000) throw conflict('Invalid item edit.');
+      patch.notes = notes;
+    }
+    if (!change && !Object.keys(patch).length) throw conflict('Missing update.');
     if (change) {
       if (patch.notes !== undefined || checklist(before.notes)[change.index]?.text !== change.text)
         throw conflict('Check the current checklist before editing.');

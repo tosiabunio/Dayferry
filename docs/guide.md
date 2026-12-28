@@ -12,8 +12,16 @@ the background and hide the idle timer.
 
 Choose 15, 25, 45 or 60 minutes, or enter 1 to 180 whole minutes. Select **Start**.
 Pause and resume as needed. **Reset timer** cancels the session. At the end,
-choose **5 min break** or reset for another session. Leaving focus keeps a running
+choose a break or reset for another session. Leaving focus keeps a running
 timer visible on the board and in the tab title.
+
+In **Focus settings**, choose an open task for today to outline it on the board.
+Completing or moving it away from today removes the outline. The clock continues.
+The session counter increments after each work period. Reset the counter
+separately from the timer. Short breaks default to 5 minutes, long breaks to
+15 minutes after every fourth session. Both accept 1 to 180 minutes.
+**Automatic cycles** starts the next phase as soon as the current one ends.
+After sleep, it starts just one new phase on wake.
 
 The timer belongs to this tab. It works offline and uses a deadline so it catches
 up after sleep or a reload. Closing the tab ends the session. Sound and system
@@ -36,14 +44,18 @@ Shared notes apply to untouched tasks. Moved, completed and individually edited
 tasks retain their contents. Deleted occurrences stay deleted.
 
 **Skip this occurrence** sends just that task to Trash. Undo or restore it to
-bring it back. A moved occurrence shows its original date. If an earlier
-unfinished occurrence has different notes on the same day, expand **Earlier
-occurrence** in the later task and choose **Append earlier notes**. This copies
-text and leaves both tasks in place.
+bring it back. A moved occurrence shows its original date. Open **Earlier occurrence** to preview different notes from the previous
+non-deleted occurrence, even on another day. Offline, the app can only use
+loaded tasks. **Append earlier notes** keeps the current text.
+**Copy earlier notes** replaces it after confirmation. Neither copies images.
+Choose **Use notes for future occurrences** to update the template starting
+with this occurrence while leaving individual exceptions in place.
 
 **Reset checklist** clears checks on a single occurrence. To start future
 tasks with empty checkboxes, choose **Edit series**, select the intended scope,
-then **Clear checks in template** and save. Individual checks on a task never
+then enable **Start each occurrence with unchecked items**. This keeps
+the original template intact. **Clear checks in template** instead edits
+the template itself. Individual checks on a task never
 change the shared template.
 
 ## Organizing and formatting tasks
@@ -68,6 +80,38 @@ shows completed items over total items. Select the count (for example **1/3**)
 to expand the checklist under the title. Select an item to toggle it, then
 select the count again to collapse the list. The main task stays independent.
 Use **Undo last change** on the board to undo a check. Checks sync as note edits, including after offline work.
+
+Use **Add item** under an expanded checklist. Enter commits the new item
+and keeps the field open. Escape cancels the draft. Select the pencil to
+rename or delete an item, and drag the grip or focus it and use Alt with
+the up or down arrow to move it. Links still open independently. In Preferences,
+enable **Remember expanded checklists on this device** for separate board
+and Focus mode views. If another device changed the source notes, the server
+rejects stale changes. Review the refreshed task before trying again.
+
+## Quick actions
+
+Click the note icon for details or the repeat icon for the schedule.
+In details, choose **Move to top**, **Move to bottom** or **Duplicate task**.
+Use Ctrl or ⌘ with D on a focused title if your browser permits it.
+The new task is open and independent of the series. It keeps notes, checkbox
+states, highlights and its own copy of any images. **Duplicate list** creates
+a new list on the same tab, with independent open tasks and no shared link.
+
+Paste two to 100 nonempty lines in an empty task field and confirm. Each line
+becomes a separate task, up to 1,000 characters, with no schedule parsing.
+
+## Sharing an undated list
+
+If enabled, choose **… → Share list**, enter an optional message and choose
+one day, one week, 30 days or no expiry. Select **Create link** and copy the
+full URL before closing the dialog. Only one link can be active per list.
+Open **Share list** again to revoke it. Deleting the list also revokes access.
+
+Anyone with the URL can see the list name, message, titles and completion
+states, including tasks added later. Reload the link to see changes. Revocation
+blocks future reads. It cannot remove a copy someone has already viewed.
+Notes, images, dates and other lists are excluded. Sharing requires a connection.
 
 ## Images in notes
 
@@ -122,7 +166,7 @@ CSV excludes deleted records and recurrence rules. Use JSON for reimport.
 Choose a Dayferry JSON export (up to 16 MiB), then **Preview import**.
 The [importer](../apps/api/src/import.ts) accepts the current schema and older
 exports with schema versions `0004_rollover_origin`, `0005_agent_access`,
-`0006_repeating_tasks`, `0007_calendar` or `0008_highlights`. Tasks from older versions without highlight data start with no highlight.
+`0006_repeating_tasks`, `0007_calendar`, `0008_highlights` or `0009_images`. Tasks from older versions without highlight data start with no highlight.
 
 Check the counts before choosing **Confirm import**. Dayferry adds all eligible
 missing records. It skips IDs and recurring occurrences still present on the server,

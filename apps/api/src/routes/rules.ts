@@ -14,6 +14,7 @@ const createBody = z.strictObject({
   id: uuid.optional(),
   sourceTodoId: uuid.optional(),
   highlight,
+  resetChecks: z.boolean().optional(),
   notes: z.string().max(50000).optional(),
   weekdays: repeatDays.optional(),
   text: todoText,
@@ -27,6 +28,7 @@ const updateBody = z
   .strictObject({
     text: todoText.optional(),
     highlight,
+    resetChecks: z.boolean().optional(),
     notes: z.string().max(50000).optional(),
     weekdays: repeatDays.optional(),
     scope: z.enum(['all', 'future']).optional(),

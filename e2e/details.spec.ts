@@ -43,9 +43,9 @@ test('notes are written in Markdown, shown formatted, and kept', async ({ page }
   await expect(dialog.getByRole('checkbox')).toHaveCount(2);
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toHaveCount(0);
-  // A tap on the marker edits the to-do, as one on its text does.
   await row.locator('.todo__marker--notes').click();
-  await expect(row.getByRole('textbox', { name: 'To-do text' })).toBeFocused();
+  await expect(dialog.locator('.notes strong')).toHaveText('insurance card');
+  await expect(row.locator('.todo__field')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await page.reload();

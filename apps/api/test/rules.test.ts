@@ -440,3 +440,47 @@ it('propagates highlights to untouched and new occurrences, keeping individual o
   await call('PATCH', '/api/rules/' + rule.id, { highlight: null, scope: 'all' });
   expect((await read('2026-12-11')).map((t) => t.highlight)).toEqual(['blue', null, null, null]);
 });
+
+it('resets generated checks without erasing template, past completions or exceptions', async () => {
+  const rule = await addRule({ ...daily, notes: '- [x] Walk' });
+  const range = () => days('2026-12-08', '2026-12-11');
+  const [first, second, third] = instances(await range(), rule);
+  await call('PATCH', '/api/todos/' + first!.id, { done: true, notes: 'Walked' });
+  await call('PATCH', '/api/todos/' + second!.id, { notes: 'Rest day' });
+  const res = await call('PATCH', '/api/rules/' + rule.id, { resetChecks: true });
+  expect(res.json()).toMatchObject({ notes: '- [x] Walk', resetChecks: true });
+  expect(instances(await range(), rule).map((t) => t.notes)).toEqual([
+    'Walked',
+    'Rest day',
+    '- [ ] Walk',
+    '- [ ] Walk',
+  ]);
+  expect((await call('GET', '/api/todos/' + third!.id + '/previous')).json().previous.notes).toBe(
+    'Rest day',
+  );
+  await call('PATCH', '/api/rules/' + rule.id, { notes: '- [x] Run' });
+  expect(instances(await range(), rule).at(-1)?.notes).toBe('- [ ] Run');
+});
+it('rejects stale notes from an offline browser or indexed edit and accepts exact replay', async () => {
+  const rule = await addRule({ ...daily, notes: '- [ ] A' });
+  const url = '/api/todos/' + instances(await days(daily.startDate, daily.startDate), rule)[0]!.id;
+  const patch = { expectedNotes: rule.notes, notes: '- [ ] B' };
+  for (let i = 0; i < 2; i++) expect((await call('PATCH', url, patch)).statusCode).toBe(200);
+  expect((await call('PATCH', url, { ...patch, notes: '- [x] A' })).statusCode).toBe(409);
+  expect(
+    (
+      await call('PATCH', url, {
+        expectedNotes: rule.notes,
+        itemEdit: { action: 'delete', index: 0 },
+      })
+    ).statusCode,
+  ).toBe(409);
+  expect(
+    (
+      await call('PATCH', url, {
+        expectedNotes: patch.notes,
+        itemEdit: { action: 'rename', index: 0, value: 'C' },
+      })
+    ).json().notes,
+  ).toBe('- [ ] C');
+});

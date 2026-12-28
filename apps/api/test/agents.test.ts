@@ -270,6 +270,13 @@ it('runs the SDK client against the real stdio server for lists, tasks, calendar
         checklist: { index: 0, text: 'Read', checked: true },
       }),
     ).toMatchObject({ notes: '- [x] Read', done: false });
+    expect(
+      await call('edit_task', {
+        id: todo.id,
+        expectedNotes: '- [x] Read',
+        itemEdit: { action: 'add', index: 0, value: 'Discuss' },
+      }),
+    ).toMatchObject({ notes: '- [x] Read\n- [ ] Discuss' });
     await call('edit_task', { id: todo.id, done: true, highlight: null });
     expect((await call('calendar')).todos[0]).toMatchObject({ done: true, highlight: null });
     expect((await call('search_tasks', { q: 'Dune' })).todos[0].id).toBe(todo.id);
@@ -357,4 +364,18 @@ it('keeps bearer and browser sessions independent and fails closed on mixed cred
   await t.app.inject({ url: '/api/auth/sign-out', method: 'POST', headers: { cookie } });
   expect((await t.app.inject({ url: '/api/agents', headers: { cookie } })).statusCode).toBe(401);
   expect((await t.app.inject({ url: '/api/lists', headers: auth(token) })).statusCode).toBe(200);
+});
+
+it('denies list sharing even to a write agent', async () => {
+  const headers = auth((await issue('write')).token);
+  expect(
+    (
+      await t.app.inject({
+        method: 'POST',
+        url: '/api/lists/' + crypto.randomUUID() + '/share',
+        headers,
+        payload: {},
+      })
+    ).statusCode,
+  ).toBe(403);
 });

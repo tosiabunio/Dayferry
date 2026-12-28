@@ -131,3 +131,17 @@ apostrophe.
   in Playwright.
 
 See [Contributing](../CONTRIBUTING.md) for commands and pull request guidance.
+
+## Routines and sharing in 1.3
+
+Migration `0010_routines_and_shares` adds an opt-in reset flag to recurring
+rules. Generation and checks for individually edited occurrences use the same
+derived template. Note edits from the board carry the prior Markdown as
+`expectedNotes`. A stale write returns 409 and triggers a refresh.
+
+[Sharing](../apps/api/src/shares.ts) uses one random link per list. The server
+stores its SHA-256 digest, message and optional expiry. The public endpoint
+projects just the list name, message, task titles and completion states.
+The standalone viewer bypasses the private board and offline snapshot.
+JSON exports omit shares. SQLite backups include them, so a restore may
+reactivate previously revoked links.

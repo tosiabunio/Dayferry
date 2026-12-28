@@ -54,7 +54,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(
+export async function request<T>(
   method: string,
   url: string,
   body?: unknown,
@@ -113,7 +113,8 @@ const change = (method: Change['method'], url: string, body?: unknown): Change =
 /** The changes the board makes, to give to `sendChange`. */
 export const changes = {
   createTodo: (body: CreateTodoRequest) => change('POST', '/api/todos', body),
-  updateTodo: (id: string, body: UpdateTodoRequest) => change('PATCH', `/api/todos/${id}`, body),
+  updateTodo: (id: string, body: UpdateTodoRequest & { expectedNotes?: string }) =>
+    change('PATCH', `/api/todos/${id}`, body),
   moveTodo: (id: string, body: MoveTodoRequest) => change('POST', `/api/todos/${id}/move`, body),
   deleteTodo: (id: string) => change('DELETE', `/api/todos/${id}`),
   restoreTodo: (id: string) => change('POST', `/api/todos/${id}/restore`),

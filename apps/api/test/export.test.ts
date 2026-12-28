@@ -388,6 +388,19 @@ it('checks image access and formats, restores JSON and protects a deleted task',
   expect((await apply(file, plan.json().confirmation)).statusCode).toBe(200);
   const copy = (await exported()).todos.find((row) => row.id === fresh);
   expect(copy?.images).toEqual([full.rawPayload.toString('base64')]);
+  const params = {
+    id: crypto.randomUUID(),
+    day: '2026-12-10',
+    text: 'Copy',
+    notes: 'Original',
+    highlight: 'yellow',
+    copyImagesFrom: task.id,
+  };
+  const duplicate = (await call('POST', '/api/todos', params)).json();
+  expect(duplicate).toMatchObject({ notes: 'Original', highlight: 'yellow', done: false });
+  expect(duplicate.imageIds).toHaveLength(1);
+  expect(duplicate.imageIds[0]).not.toBe(res.json().id);
+  expect((await call('POST', '/api/todos', params)).json().imageIds).toEqual(duplicate.imageIds);
   file.todos[0]!.images = ['bm90IGFuIGltYWdl'];
   expect((await preview(file)).statusCode).toBe(400);
   await call('DELETE', '/api/todos/' + task.id);
@@ -405,4 +418,14 @@ it('refuses checklist updates if the item was replaced', async () => {
     (await call('PATCH', path, { checklist: { index: 0, text: 'old', checked: true } })).statusCode,
   ).toBe(409);
   expect((await exported()).todos[0]?.notes).toBe('- [ ] new');
+});
+
+it('preserves reset preferences on restore and accepts 1.2 backups without them', async () => {
+  const file = await backup();
+  const old = { ...file, schemaVersion: '0009_images' };
+  expect((await preview(old)).statusCode).toBe(200);
+  file.rules[0]!.resetChecks = true;
+  const plan = await preview(file);
+  expect((await apply(file, plan.json().confirmation)).statusCode).toBe(200);
+  expect((await exported()).rules[0]?.resetChecks).toBe(true);
 });

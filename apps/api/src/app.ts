@@ -1,3 +1,4 @@
+import { registerShares } from './shares.ts';
 import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import type { Health } from '@dayferry/domain';
@@ -151,6 +152,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   registerTodoRoutes(app);
   registerImages(app);
   registerListRoutes(app);
+  registerShares(app);
   registerRuleRoutes(app);
   registerSearchRoutes(app);
   registerSettingsRoutes(app);

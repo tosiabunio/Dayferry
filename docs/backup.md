@@ -5,7 +5,10 @@ sessions and agent access. Images are stored in the database on the same volume.
 Budget for larger database files and backup copies as you add pictures.
 Keep the deployment configuration and OAuth credentials separately.
 To add missing records from another installation, use [JSON import and export](guide.md#sync-and-import).
-JSON exports leave out sessions, agent tokens and agent activity.
+JSON exports leave out sessions, agent tokens, agent activity and list shares.
+SQLite backups include the shared link digests. Restoring an old snapshot can
+reactivate an unexpired link that you revoked after taking the snapshot.
+Keep `LIST_SHARING=false` during recovery and review links before enabling it.
 
 The examples below use the [Compose installation](deployment.md). Run them
 from `Dayferry/deploy` on a Linux host with Docker access. For managed hosting,

@@ -131,6 +131,18 @@ export function Board({
   const width = useViewportWidth();
   const phone = width < PHONE_MAX_WIDTH;
   const [focus, setFocus] = useState(() => sessionStorage.getItem('dayferry-focus') === '1');
+  const today = state.today ?? browserToday();
+  const [linked, link] = useState(() => sessionStorage.getItem('dayferry-focus-task') ?? '');
+  const focusTasks = todosOnDay(state.todos, today).filter(
+    (t) => !t.done && !t.text.startsWith('# ') && t.text !== '---',
+  );
+  const activeTask = focusTasks.some((t) => t.id === linked) ? linked : '';
+  useEffect(() => {
+    if (linked && state.todos.has(linked) && !activeTask) {
+      link('');
+      sessionStorage.removeItem('dayferry-focus-task');
+    }
+  }, [activeTask, linked, state.todos]);
   const [hide, setHide] = useState(() => sessionStorage.getItem('dayferry-focus-hide') === '1');
   const [tint, setTint] = useState(() => localStorage.getItem('dayferry-focus-tint') ?? 'plain');
   const toggleFocus = () => {
@@ -138,7 +150,6 @@ export function Board({
     setFocus(!focus);
   };
   const columns = focus ? 1 : effectiveColumns(state.settings?.columns ?? 5, width);
-  const today = state.today ?? browserToday();
 
   // Where the board opens: today, or yesterday when chosen and today still shows beside it.
   const home = state.settings?.startOn === 'yesterday' && columns >= 3 ? addDays(today, -1) : today;
@@ -181,10 +192,13 @@ export function Board({
       bulletStyle: state.settings?.bulletStyle ?? 'plain',
       rules: rulesById,
       openDetails: setDetailsId,
+      activeTask,
+      focus,
+      openRule: (rule: Rule, task: Todo) => setEditing({ rule, task }),
       showCompleted,
       offline: state.offline,
     }),
-    [rulesById, showCompleted, state.offline, state.settings?.bulletStyle],
+    [activeTask, focus, rulesById, showCompleted, state.offline, state.settings?.bulletStyle],
   );
 
   // A to-do deleted while its details are open, here or elsewhere, closes them.
@@ -436,6 +450,12 @@ export function Board({
         className={`board${phone ? ' board--phone' : ''}`}
       >
         <FocusBar
+          tasks={focusTasks}
+          linked={activeTask}
+          link={(value) => {
+            link(value);
+            sessionStorage.setItem('dayferry-focus-task', value);
+          }}
           active={focus}
           exit={toggleFocus}
           hide={hide}
