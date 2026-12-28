@@ -4,6 +4,7 @@ import {
   addTodo,
   answered,
   column,
+  columns,
   newTodo,
   signIn,
   textsOn,
@@ -75,6 +76,48 @@ test('a list keeps its to-dos, and its tab stays chosen after a reload', async (
 
 test.describe('with a mouse', () => {
   test.skip(({ isMobile }) => isMobile, 'Phones drag by touch.');
+
+  test('changing the number of days leaves undated list widths unchanged', async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await addTab(page, unique('Independent', info));
+    const list = await addList(page, 'Books');
+    await addList(page, 'Films');
+    await addList(page, 'Music');
+    const width = () => list.evaluate((el) => el.getBoundingClientRect().width);
+    const initial = await width();
+    for (const count of [1, 3, 7, 5]) {
+      const radio = page.getByRole('radio', { name: count === 1 ? '1 day' : `${count} days` });
+      if ((await radio.getAttribute('aria-checked')) !== 'true') {
+        const saved = answered(page, 'PATCH', /^\/api\/settings$/);
+        await radio.click();
+        await saved;
+      }
+      await expect(columns(page)).toHaveCount(count);
+      expect(await width()).toBe(initial);
+    }
+  });
+
+  test('undated lists stop growing on wide screens and scroll on narrow ones', async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 1920, height: 800 });
+    await addTab(page, unique('Widths', info));
+    const first = await addList(page, 'Reading');
+    const width = () => first.evaluate((el) => el.getBoundingClientRect().width);
+    expect(await width()).toBe(320);
+    await addList(page, 'Shopping');
+    const last = await addList(page, 'Weekend');
+    await page.setViewportSize({ width: 700, height: 800 });
+    expect(await width()).toBe(240);
+    const panel = page.getByRole('tabpanel');
+    expect(await panel.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    await newTodo(last).click();
+    await expect(newTodo(last)).toBeFocused();
+    await expect(newTodo(last)).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Add a list' })).toBeVisible();
+  });
 
   async function mouseDrag(page: Page, from: Locator, to: Locator) {
     const a = await centre(from);

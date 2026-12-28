@@ -538,7 +538,6 @@ export function Board({
           state={state}
           store={store}
           drag={drag}
-          columns={columns}
           chosenTab={chosenTab}
           onSelectTab={selectTab}
           confirm={confirm}

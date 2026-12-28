@@ -1099,11 +1099,11 @@ button {
   color: var(--muted);
 }
 
-/* The lists of a tab line up with the days above, and scroll sideways when there are more. */
+/* Size undated lists independently of the calendar. Scroll once they reach their minimum. */
 .lists__columns {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% - (var(--columns) - 1) * 32px) / var(--columns));
+  grid-auto-columns: minmax(240px, 320px);
   grid-template-rows: minmax(0, 1fr);
   gap: 32px;
   flex: 1;

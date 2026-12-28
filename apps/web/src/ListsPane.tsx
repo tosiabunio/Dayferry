@@ -26,7 +26,6 @@ export function ListsPane({
   state,
   store,
   drag,
-  columns,
   chosenTab,
   onSelectTab,
   confirm,
@@ -37,8 +36,6 @@ export function ListsPane({
   state: BoardState;
   store: BoardStore;
   drag: DragController;
-  /** How many days are shown above, so the lists line up with them. */
-  columns: number;
   /** The tab last chosen, kept by the board so that search can show a list's tab. */
   chosenTab: string | null;
   onSelectTab: (id: string) => void;
@@ -92,7 +89,7 @@ export function ListsPane({
     if (tabId) store.addList(tabId, name);
   };
 
-  const style = { '--columns': columns, '--lists-height': `${height}px` } as CSSProperties;
+  const style = { '--lists-height': `${height}px` } as CSSProperties;
 
   return (
     <section
