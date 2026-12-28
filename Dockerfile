@@ -9,6 +9,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/domain/package.json packages/domain/
 RUN npm ci
 COPY . .
+ARG VITE_BUILD_NUMBER
 RUN npm run build -w apps/web && npm prune --omit=dev
 
 FROM node:22-alpine

@@ -903,6 +903,12 @@ button {
   overflow-wrap: anywhere;
 }
 
+.menu__version {
+  margin: 4px 0 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
 .menu__item {
   display: flex;
   align-items: center;

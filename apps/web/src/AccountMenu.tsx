@@ -2,6 +2,7 @@ import { msg, pack } from './i18n.ts';
 import type { CurrentUser } from '@dayferry/domain';
 import { CircleUserRound, LogOut } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { appVersion } from './appVersion.ts';
 import { IconButton } from './IconButton.tsx';
 
 export interface AccountMenuItem {
@@ -87,6 +88,9 @@ export function AccountMenu({
             <LogOut size={16} aria-hidden="true" />
             {msg('Sign out')}
           </button>
+          <p className="menu__heading menu__version">
+            Dayferry {appVersion(import.meta.env.VITE_BUILD_NUMBER)}
+          </p>
         </div>
       )}
     </div>

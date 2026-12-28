@@ -28,6 +28,7 @@ test('signing in, staying signed in across a reload, and signing out', async ({ 
   await page.getByRole('button', { name: 'Account' }).click();
   const menu = page.getByRole('menu');
   await expect(menu).toContainText('owner@example.com');
+  await expect(menu.getByText(/^Dayferry 1\.0\.\d{3,}$/)).toBeVisible();
   await menu.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in for development' })).toBeVisible();
 

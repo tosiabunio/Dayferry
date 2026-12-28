@@ -46,6 +46,14 @@ Existing My2do installations should keep their original volume, database path
 to pending offline changes. Sync all devices before changing the origin. Keep the
 existing backup job until you have tested its replacement.
 
+## Identify a build
+
+Open **Account** to see the installed client version. The CI workflow uses its
+GitHub Actions run number for the last part, so run 42 produces `1.0.042`.
+Pull requests also consume numbers, and retries keep the original number.
+Local builds default to `1.0.000`. To supply a number for a custom image, use
+`docker build --build-arg VITE_BUILD_NUMBER=42 -t dayferry .`.
+
 ## Optional publishing
 
 GitHub Actions runs checks and a Docker smoke test on pull requests and pushes to
