@@ -1,0 +1,238 @@
+import { msg, pack } from './i18n.ts';
+import { headingText, rowKind, TODO_TEXT_MAX, type Todo } from '@dayferry/domain';
+import { Check, NotebookText, PanelRightOpen, Repeat, X } from 'lucide-react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { BoardContext } from './context.ts';
+import { truncate } from './days.ts';
+import type { DragController } from './drag.ts';
+import { InlineMarkdown } from './Markdown.tsx';
+
+/** Keys that move a focused to-do: up and down its day or list, or to the next one over. */
+const MOVE_KEYS: Record<string, { by?: -1 | 1; across?: -1 | 1 }> = {
+  ArrowUp: { by: -1 },
+  ArrowDown: { by: 1 },
+  ArrowLeft: { across: -1 },
+  ArrowRight: { across: 1 },
+};
+
+/**
+ * One row of a day or a list. Most are to-dos, whose circle marks them done; a row whose text
+ * starts with `# ` is a heading and one that is `---` a divider, which have no circle. The text
+ * opens for editing in place, where Enter or leaving saves, Escape cancels, and saving it empty
+ * deletes it. A row can be dragged, or moved with Alt and the arrow keys, and opened to its
+ * details for notes. Small markers say it repeats or has notes.
+ */
+export function TodoRow({
+  todo,
+  drag,
+  onToggle,
+  onSave,
+  onDelete,
+  onMoveBy,
+  onMoveAcross,
+}: {
+  todo: Todo;
+  drag: DragController;
+  onToggle: () => void;
+  onSave: (text: string) => void;
+  onDelete: () => void;
+  onMoveBy: (step: -1 | 1) => void;
+  /** To the next day, or the next list in the tab, that way. */
+  onMoveAcross: (step: -1 | 1) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(todo.text);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const cancelled = useRef(false);
+  const { rules, openDetails, bulletStyle } = useContext(BoardContext);
+  const rule = todo.ruleId ? rules.get(todo.ruleId) : undefined;
+  const kind = rowKind(todo.text);
+  const bullet =
+    kind === 'todo' && bulletStyle !== 'plain' && /^-\s+\S/.test(todo.text)
+      ? bulletStyle
+      : undefined;
+  const name =
+    kind === 'divider'
+      ? 'divider'
+      : truncate(kind === 'heading' ? headingText(todo.text) : todo.text);
+
+  // The field grows with its text, a ruled line at a time.
+  useLayoutEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = '0';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft, editing]);
+
+  const startEditing = () => {
+    setDraft(todo.text);
+    cancelled.current = false;
+    setEditing(true);
+  };
+
+  const finish = () => {
+    setEditing(false);
+    if (cancelled.current) return;
+    if (!draft.trim()) onDelete();
+    else if (draft !== todo.text) onSave(draft);
+  };
+
+  /** Moves the to-do from the keyboard, then puts the focus back on it in its new place. */
+  const moveFromKeyboard = (key: string): boolean => {
+    const move = MOVE_KEYS[key];
+    if (!move) return false;
+    if (move.by) onMoveBy(move.by);
+    if (move.across) onMoveAcross(move.across);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(`li[data-id="${todo.id}"] .todo__edit`)?.focus(),
+    );
+    return true;
+  };
+
+  const label =
+    kind === 'divider'
+      ? msg('Edit the divider')
+      : msg(
+          'Edit “{0}”{1}{2}',
+          name,
+          kind === 'heading' ? msg(', a heading') : '',
+          todo.ruleId ? msg(', a repeating to-do') : '',
+        );
+
+  return (
+    <li
+      className={`todo todo--${kind}${todo.done ? ' todo--done' : ''}${editing ? ' todo--editing' : ''}`}
+      data-id={todo.id}
+      onPointerDown={editing ? undefined : (e) => drag.begin(e, todo.id, todo.text)}
+    >
+      {kind === 'todo' ? (
+        <button
+          type="button"
+          className="todo__check"
+          aria-pressed={todo.done}
+          aria-label={todo.done ? msg('Mark “{0}” not done', name) : msg('Mark “{0}” done', name)}
+          onClick={onToggle}
+        >
+          <span className="todo__circle">{todo.done && <Check size={11} strokeWidth={3} />}</span>
+        </button>
+      ) : (
+        <span className="todo__gutter" aria-hidden="true" />
+      )}
+      {editing ? (
+        <textarea
+          ref={field}
+          className="todo__field"
+          value={draft}
+          rows={1}
+          maxLength={TODO_TEXT_MAX}
+          aria-label={msg('To-do text')}
+          enterKeyHint="done"
+          autoFocus
+          onFocus={(e) => {
+            const end = e.currentTarget.value.length;
+            e.currentTarget.setSelectionRange(end, end);
+          }}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.blur();
+            } else if (e.key === 'Escape') {
+              cancelled.current = true;
+              e.currentTarget.blur();
+            }
+          }}
+          onBlur={finish}
+        />
+      ) : (
+        // The text is shown as written, its links working; a button without content lies under
+        // it and takes every click and key that is not a link's. A button may not hold links.
+        <span className="todo__body">
+          <button
+            type="button"
+            className="todo__edit"
+            aria-label={label}
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Shift+Enter"
+            onClick={startEditing}
+            onKeyDown={(e) => {
+              if (e.altKey && moveFromKeyboard(e.key)) {
+                e.preventDefault();
+              } else if (e.key === 'Enter' && e.shiftKey) {
+                e.preventDefault();
+                openDetails(todo.id);
+              } else if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                startEditing();
+              }
+            }}
+          />
+          {/* Only links and markers take the pointer; a click on a marker edits, as on the text. */}
+          <span
+            className="todo__text"
+            data-bullet={bullet}
+            onClick={(e) => {
+              if (!(e.target as Element).closest('a')) startEditing();
+            }}
+          >
+            {kind === 'divider' ? (
+              <span className="todo__rule" />
+            ) : (
+              <InlineMarkdown
+                text={
+                  kind === 'heading'
+                    ? headingText(todo.text)
+                    : bullet
+                      ? todo.text.slice(1).trimStart()
+                      : todo.text
+                }
+              />
+            )}
+            {todo.ruleId && (
+              <span
+                className="todo__marker todo__marker--repeat"
+                title={rule ? pack().describeRule(rule) : msg('Repeats')}
+              >
+                <Repeat size={12} aria-hidden="true" />
+              </span>
+            )}
+            {todo.notes && (
+              <span className="todo__marker todo__marker--notes" title={msg('Has notes')}>
+                <NotebookText size={12} aria-hidden="true" />
+              </span>
+            )}
+          </span>
+        </span>
+      )}
+      <span className="todo__actions">
+        <button
+          type="button"
+          className="todo__action"
+          aria-label={msg('Open “{0}”', name)}
+          title={msg('Details and notes')}
+          // Keeps the text field from losing focus, and saving, before the details open.
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => {
+            if (editing) field.current?.blur();
+            openDetails(todo.id);
+          }}
+        >
+          <PanelRightOpen size={14} />
+        </button>
+        <button
+          type="button"
+          className="todo__action todo__action--delete"
+          aria-label={msg('Delete “{0}”', name)}
+          title={msg('Delete')}
+          // Keeps the text field from losing focus, and saving, before the delete.
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => {
+            cancelled.current = true;
+            onDelete();
+          }}
+        >
+          <X size={14} />
+        </button>
+      </span>
+    </li>
+  );
+}

@@ -1,0 +1,6 @@
+# Everything is stored and checked out with LF, so the entrypoint script runs in the container
+# even when the repository was cloned on Windows.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary

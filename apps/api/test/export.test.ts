@@ -1,0 +1,303 @@
+import type { ExportFile, Todo } from '@dayferry/domain';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { devSignIn, startApp, type TestApp } from './helpers.ts';
+
+let t: TestApp;
+let cookie: string;
+
+beforeEach(async () => {
+  t = await startApp({ DEV_SIGN_IN: 'true' });
+  cookie = await devSignIn(t);
+});
+afterEach(async () => {
+  await t.close();
+});
+
+const call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
+  t.app.inject({ method, url, headers: { cookie }, ...(payload ? { payload } : {}) });
+
+it('needs a session', async () => {
+  expect((await t.app.inject({ method: 'GET', url: '/api/export' })).statusCode).toBe(401);
+});
+
+it('gives everything as a file to save, deleted rows included', async () => {
+  const tab = (await call('POST', '/api/tabs', { name: 'Someday' })).json<{ id: string }>();
+  const list = (await call('POST', '/api/lists', { tabId: tab.id, name: 'Books' })).json<{
+    id: string;
+  }>();
+  const kept = (await call('POST', '/api/todos', { listId: list.id, text: 'Dune' })).json<Todo>();
+  await call('PATCH', `/api/todos/${kept.id}`, { notes: 'The **first** one', done: true });
+  const gone = (
+    await call('POST', '/api/todos', { day: '2026-12-08', text: 'Old idea' })
+  ).json<Todo>();
+  await call('DELETE', `/api/todos/${gone.id}`);
+  await call('POST', '/api/rules', {
+    text: 'Water the plants',
+    unit: 'week',
+    every: 1,
+    startDate: '2026-12-08',
+    endDate: null,
+  });
+  await call('PATCH', '/api/settings', { theme: 'light' });
+
+  const res = await call('GET', '/api/export');
+  expect(res.statusCode).toBe(200);
+  expect(res.headers['content-type']).toMatch(/^application\/json/);
+  expect(res.headers['content-disposition']).toMatch(
+    /^attachment; filename="dayferry-\d{4}-\d{2}-\d{2}\.json"$/,
+  );
+  expect(res.headers['cache-control']).toBe('no-store');
+
+  const file = res.json<ExportFile>();
+  expect(file.app).toBe('dayferry');
+  expect(file.schemaVersion).toMatch(/^\d{4}_/);
+  expect(file.settings.theme).toBe('light');
+  expect(file.tabs).toMatchObject([{ name: 'Someday', deletedAt: null }]);
+  expect(file.lists).toMatchObject([{ name: 'Books', tabId: tab.id, deletedAt: null }]);
+  expect(file.rules).toMatchObject([{ text: 'Water the plants', unit: 'week', deletedAt: null }]);
+  expect(file.todos.find((todo) => todo.id === kept.id)).toMatchObject({
+    text: 'Dune',
+    notes: 'The **first** one',
+    done: true,
+    listId: list.id,
+    deletedAt: null,
+  });
+  expect(file.todos.find((todo) => todo.id === gone.id)?.deletedAt).toEqual(expect.any(String));
+  // Nothing about sign-in leaves with it.
+  expect(res.body).not.toMatch(/session|owner@example\.com/i);
+});
+
+const exported = async () => (await call('GET', '/api/export')).json<ExportFile>();
+const preview = async (file: ExportFile, preferences = false) =>
+  call('POST', '/api/import/preview', { file, preferences });
+const apply = (file: ExportFile, confirmation: string, preferences = false) =>
+  call('POST', '/api/import', { file, preferences, confirmation });
+
+it('authorizes preview and import separately', async () => {
+  for (const url of ['/api/import/preview', '/api/import']) {
+    expect((await t.app.inject({ method: 'POST', url, payload: {} })).statusCode).toBe(401);
+  }
+});
+
+async function backup() {
+  const source = await startApp({ DEV_SIGN_IN: 'true' });
+  try {
+    const headers = { cookie: await devSignIn(source) };
+    const post = async (url: string, payload: object) =>
+      (await source.app.inject({ method: 'POST', url, headers, payload })).json();
+    const tab = await post('/api/tabs', { name: 'Imported' });
+    const list = await post('/api/lists', { name: 'Reading', tabId: tab.id });
+    const task = await post('/api/todos', { listId: list.id, text: 'Book' });
+    await source.app.inject({
+      method: 'PATCH',
+      url: '/api/todos/' + task.id,
+      headers,
+      payload: { done: true, notes: 'a note' },
+    });
+    const gone = await post('/api/todos', { day: '2026-12-09', text: 'Deleted' });
+    await source.app.inject({ method: 'DELETE', url: '/api/todos/' + gone.id, headers });
+    await post('/api/rules', {
+      text: 'Repeat',
+      notes: 'Shared',
+      weekdays: [2, 3],
+      unit: 'week',
+      every: 1,
+      startDate: '2026-12-08',
+    });
+    await source.app.inject({
+      method: 'GET',
+      url: '/api/days?from=2026-12-08&to=2026-12-09',
+      headers,
+    });
+    const file = (
+      await source.app.inject({ method: 'GET', url: '/api/export', headers })
+    ).json<ExportFile>();
+    file.settings.theme = 'light';
+    return file;
+  } finally {
+    await source.close();
+  }
+}
+
+it('imports previous My2do exports and re-exports them as Dayferry', async () => {
+  const file = await backup();
+  const payload = { file: { ...file, app: 'my2do' }, preferences: true };
+  const plan = await call('POST', '/api/import/preview', payload);
+  expect(plan.statusCode).toBe(200);
+  const result = await call('POST', '/api/import', {
+    ...payload,
+    confirmation: plan.json().confirmation,
+  });
+  expect(result.statusCode).toBe(200);
+  expect(await exported()).toEqual(file);
+});
+
+it('previews without writing, round-trips the backup, and skips existing IDs and occurrences', async () => {
+  const file = await backup();
+  const before = await exported();
+  const plan = await preview(file, true);
+  expect(plan.statusCode, plan.body).toBe(200);
+  expect(plan.json()).toMatchObject({
+    tabs: 1,
+    lists: 1,
+    rules: 1,
+    todos: file.todos.length,
+    skipped: 0,
+    deleted: 1,
+    preferences: true,
+  });
+  expect(await exported()).toEqual(before);
+  expect((await apply(file, plan.json().confirmation, true)).statusCode).toBe(200);
+  expect(await exported()).toEqual(file);
+  await call('GET', '/api/days?from=2026-12-08&to=2026-12-09');
+  const instance = file.todos.find((todo) => todo.ruleId)!;
+  instance.id = crypto.randomUUID();
+  expect((await preview(file)).json()).toMatchObject({ todos: 0, skipped: file.todos.length + 3 });
+});
+
+it('preserves local edits and preferences and rejects stale or altered confirmations', async () => {
+  const file = await backup();
+  const plan = (await preview(file)).json();
+  expect((await apply(file, plan.confirmation, true)).statusCode).toBe(409);
+  const tab = file.tabs[0]!;
+  await call('POST', '/api/tabs', { id: tab.id, name: 'Local' });
+  expect((await apply(file, plan.confirmation)).statusCode).toBe(409);
+  expect((await exported()).todos).toHaveLength(0);
+  const fresh = (await preview(file)).json();
+  expect((await apply(file, fresh.confirmation)).statusCode).toBe(200);
+  const result = await exported();
+  expect(result.tabs[0]?.name).toBe('Local');
+  expect(result.settings.theme).toBe('dark');
+  expect(result.todos).toEqual(file.todos);
+});
+
+it('rejects invalid files and does not trust validation from preview', async () => {
+  const file = await backup();
+  const confirmation = (await preview(file)).json().confirmation;
+  const task = file.todos[0]!;
+  for (const invalid of [
+    { ...file, schemaVersion: 'future' },
+    { ...file, lists: [] },
+    { ...file, tabs: [] },
+    { ...file, rules: [] },
+    { ...file, todos: [task, task] },
+    { ...file, todos: [{ ...task, position: 'bad!' }] },
+    { ...file, todos: [{ ...task, day: null, listId: null }] },
+    { ...file, settings: { ...file.settings, timezone: 'Not/Here' } },
+  ]) {
+    expect((await preview(invalid)).statusCode).toBe(400);
+    expect((await apply(invalid, confirmation)).statusCode).toBe(400);
+  }
+  expect((await exported()).tabs).toHaveLength(0);
+});
+
+it('rolls back earlier inserts if a later task cannot be written', async () => {
+  const file = await backup();
+  const before = await exported();
+  const confirmation = (await preview(file, true)).json().confirmation;
+  t.db.exec(
+    "CREATE TRIGGER stop_import BEFORE INSERT ON todos BEGIN SELECT RAISE(ABORT,'test failure'); END",
+  );
+  expect((await apply(file, confirmation, true)).statusCode).toBe(500);
+  expect(await exported()).toEqual(before);
+});
+
+it('accepts edits after importing a backup made on a fast clock', async () => {
+  const file = await backup();
+  const todo = file.todos.find((row) => row.listId)!;
+  todo.updatedAt = '2099-12-01T10:00:00.000Z';
+  const plan = (await preview(file)).json();
+  expect((await apply(file, plan.confirmation)).statusCode).toBe(200);
+  const edited = await t.app.inject({
+    method: 'PATCH',
+    url: '/api/todos/' + todo.id,
+    headers: { cookie, 'x-my2do-changed-at': t.clock.now.toISOString() },
+    payload: { text: 'New title' },
+  });
+  expect(edited.json().text).toBe('New title');
+});
+
+it('rechecks preference changes and only announces a committed import', async () => {
+  const events: unknown[] = [];
+  const file = await backup();
+  const stale = (await preview(file, true)).json();
+  await call('PATCH', '/api/settings', { spacing: 'l' });
+  const remove = t.app.events.subscribe({ send: (event) => events.push(event), end: () => {} });
+  try {
+    expect((await apply(file, stale.confirmation, true)).statusCode).toBe(409);
+    const plan = (await preview(file, true)).json();
+    expect(events).toHaveLength(0);
+    expect((await apply(file, plan.confirmation, true)).statusCode).toBe(200);
+    expect(events).toEqual([
+      expect.objectContaining({
+        settings: true,
+        lists: true,
+        rules: true,
+        days: expect.arrayContaining(['2026-12-09']),
+      }),
+    ]);
+  } finally {
+    remove();
+  }
+});
+
+it('accepts phase 11 exports without importing or replacing access tokens', async () => {
+  const file = await backup();
+  file.schemaVersion = '0004_rollover_origin';
+  const key = await call('POST', '/api/agents', { name: 'Local', scope: 'read', days: 30 });
+  const plan = await preview(file);
+  expect(plan.statusCode).toBe(200);
+  expect((await apply(file, plan.json().confirmation)).statusCode).toBe(200);
+  expect((await call('GET', '/api/agents')).json().tokens).toMatchObject([{ id: key.json().id }]);
+});
+
+it('restores legacy weekly rules using the start weekday', async () => {
+  const file = await backup();
+  file.schemaVersion = '0005_agent_access';
+  const rule = file.rules[0]!;
+  delete rule.notes;
+  delete rule.weekdays;
+  delete rule.anchorDay;
+  const plan = await preview(file);
+  expect((await apply(file, plan.json().confirmation)).statusCode).toBe(200);
+  expect((await exported()).rules[0]).toMatchObject({ notes: '', weekdays: [], anchorDay: null });
+});
+
+it('merges day labels without replacing local labels or requiring preference import', async () => {
+  const file = await backup();
+  const id = crypto.randomUUID(),
+    other = crypto.randomUUID();
+  const label = {
+    title: 'Wedding',
+    date: '2026-05-01',
+    kind: 'anniversary',
+    yearly: true,
+  } as const;
+  file.settings.dayLabels = { [id]: label, [other]: label };
+  await call('PATCH', '/api/settings', {
+    labelChange: { id, value: { ...label, title: 'Local' } },
+  });
+  const plan = await preview(file);
+  expect(plan.json()).toMatchObject({ labels: 1, skipped: 1 });
+  expect((await apply(file, plan.json().confirmation)).statusCode).toBe(200);
+  expect((await exported()).settings.dayLabels).toEqual({
+    [id]: { ...label, title: 'Local' },
+    [other]: label,
+  });
+  expect((await preview(file, true)).json()).toMatchObject({ labels: 0 });
+});
+it('accepts phase 13 exports without calendar settings', async () => {
+  const file = await backup();
+  file.schemaVersion = '0006_repeating_tasks';
+  for (const key of ['dayLabels', 'swipeTasks', 'polishHolidays', 'bulletStyle'])
+    Reflect.deleteProperty(file.settings, key);
+  const plan = await preview(file, true);
+  expect(plan.statusCode).toBe(200);
+  expect((await apply(file, plan.json().confirmation, true)).statusCode).toBe(200);
+  expect((await exported()).settings).toMatchObject({
+    dayLabels: {},
+    swipeTasks: false,
+    polishHolidays: true,
+    bulletStyle: 'plain',
+  });
+});
