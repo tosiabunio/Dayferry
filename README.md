@@ -94,3 +94,7 @@ The [Playwright suite](e2e) covers desktop and mobile browsers.
 
 [Local configuration](docs/running-locally.md) · [Contributing and tests](CONTRIBUTING.md) ·
 [Add a language](docs/localization.md) · [Architecture](docs/architecture.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+
+## Contributors
+
+OpenAI’s [ChatGPT](https://chatgpt.com/) contributed to Dayferry’s implementation, automated tests and documentation.
