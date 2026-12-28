@@ -263,6 +263,13 @@ it('runs the SDK client against the real stdio server for lists, tasks, calendar
     const todo = await call('create_task', { text: 'Dune', listId: list.id, highlight: 'green' });
     expect((await call('list_boards')).todos[0]).toMatchObject({ id: todo.id, highlight: 'green' });
     await call('move_task', { id: todo.id, day: '2026-12-08', after: null });
+    await call('edit_task', { id: todo.id, notes: '- [ ] Read' });
+    expect(
+      await call('edit_task', {
+        id: todo.id,
+        checklist: { index: 0, text: 'Read', checked: true },
+      }),
+    ).toMatchObject({ notes: '- [x] Read', done: false });
     await call('edit_task', { id: todo.id, done: true, highlight: null });
     expect((await call('calendar')).todos[0]).toMatchObject({ done: true, highlight: null });
     expect((await call('search_tasks', { q: 'Dune' })).todos[0].id).toBe(todo.id);

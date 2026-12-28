@@ -10,11 +10,11 @@ export function registerExportRoutes(app: FastifyInstance): void {
   const options = { bodyLimit: IMPORT_LIMIT + 1024 };
   app.post('/api/import/preview', options, async (req, reply) => {
     reply.header('cache-control', 'no-store');
-    return importBackup(db, req.body, false, now()).preview;
+    return (await importBackup(db, req.body, false, now())).preview;
   });
   app.post('/api/import', options, async (req, reply) => {
     reply.header('cache-control', 'no-store');
-    const { preview, days } = importBackup(db, req.body, true, now());
+    const { preview, days } = await importBackup(db, req.body, true, now());
     app.events.publish({
       days,
       lists: true,
@@ -26,7 +26,7 @@ export function registerExportRoutes(app: FastifyInstance): void {
   });
   app.get('/api/export.csv', async (_req, reply) => {
     const at = now();
-    const file = exportAll(db, at);
+    const file = exportAll(db, at, false);
     return reply
       .header('cache-control', 'no-store')
       .type('text/csv; charset=utf-8')

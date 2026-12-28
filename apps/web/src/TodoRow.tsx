@@ -1,11 +1,27 @@
 import { formatShortcut } from './FormatBar.tsx';
 import { msg, pack } from './i18n.ts';
-import { headingText, rowKind, TODO_TEXT_MAX, type Highlight, type Todo } from '@dayferry/domain';
+import {
+  checklist,
+  setChecked,
+  headingText,
+  rowKind,
+  TODO_TEXT_MAX,
+  type Highlight,
+  type Todo,
+} from '@dayferry/domain';
 import { HighlightDialog } from './HighlightPicker.tsx';
-import { Highlighter, Check, NotebookText, PanelRightOpen, Repeat, X } from 'lucide-react';
+import {
+  Highlighter,
+  ChevronDown,
+  Check,
+  NotebookText,
+  PanelRightOpen,
+  Repeat,
+  X,
+} from 'lucide-react';
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { BoardContext } from './context.ts';
-import { truncate } from './days.ts';
+import { shortDate, truncate } from './days.ts';
 import type { DragController } from './drag.ts';
 import { InlineMarkdown } from './Markdown.tsx';
 
@@ -29,6 +45,7 @@ export function TodoRow({
   drag,
   onHighlight,
   onToggle,
+  onNotes,
   onSave,
   onDelete,
   onMoveBy,
@@ -38,6 +55,7 @@ export function TodoRow({
   drag: DragController;
   onHighlight: (color: Highlight | null) => void;
   onToggle: () => void;
+  onNotes: (notes: string) => void;
   onSave: (text: string) => void;
   onDelete: () => void;
   onMoveBy: (step: -1 | 1) => void;
@@ -56,6 +74,11 @@ export function TodoRow({
     kind === 'todo' && bulletStyle !== 'plain' && /^-\s+\S/.test(todo.text)
       ? bulletStyle
       : undefined;
+  const items = checklist(todo.notes);
+  const [expanded, setExpanded] = useState(false);
+  const progress = useRef<HTMLButtonElement>(null);
+  const count = items.filter((item) => item.checked).length;
+  const checklistId = 'checklist-' + todo.id;
   const name =
     kind === 'divider'
       ? 'divider'
@@ -173,12 +196,12 @@ export function TodoRow({
               }
             }}
           />
-          {/* Only links and markers take the pointer; a click on a marker edits, as on the text. */}
+
           <span
             className="todo__text"
             data-bullet={bullet}
             onClick={(e) => {
-              if (!(e.target as Element).closest('a')) startEditing();
+              if (!(e.target as Element).closest('a,button')) startEditing();
             }}
           >
             {kind === 'divider' ? (
@@ -202,7 +225,33 @@ export function TodoRow({
                 <Repeat size={12} aria-hidden="true" />
               </span>
             )}
-            {todo.notes && (
+            {todo.ruleId && todo.occurrence && todo.day && todo.occurrence !== todo.day && (
+              <span className="todo__progress" title={msg('Original date')}>
+                {shortDate(todo.occurrence)}
+              </span>
+            )}
+            {items.length > 0 && (
+              <button
+                type="button"
+                ref={progress}
+                id={checklistId + '-toggle'}
+                className="todo__progress checklist-toggle"
+                title={msg('Checklist')}
+                aria-label={msg(
+                  'Checklist for “{0}”, {1}/{2}',
+                  name,
+                  String(count),
+                  String(items.length),
+                )}
+                aria-expanded={expanded}
+                aria-controls={expanded ? checklistId : undefined}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {count}/{items.length}
+                <ChevronDown size={13} aria-hidden="true" />
+              </button>
+            )}
+            {(todo.notes || todo.imageIds?.length) && (
               <span className="todo__marker todo__marker--notes" title={msg('Has notes')}>
                 <NotebookText size={12} aria-hidden="true" />
               </span>
@@ -260,6 +309,35 @@ export function TodoRow({
           <X size={14} />
         </button>
       </span>
+      {expanded && !editing && items.length > 0 && (
+        <div
+          id={checklistId}
+          className="row-checklist"
+          role="group"
+          aria-labelledby={checklistId + '-toggle'}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              setExpanded(false);
+              progress.current?.focus();
+            }
+          }}
+        >
+          {items.map((item, index) => (
+            <label key={item.line}>
+              <input
+                type="checkbox"
+                checked={item.checked}
+                onChange={(e) => onNotes(setChecked(todo.notes, index, e.currentTarget.checked))}
+              />
+              <span>
+                <InlineMarkdown text={item.text} />
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
     </li>
   );
 }

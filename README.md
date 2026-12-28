@@ -2,13 +2,13 @@
 
 **A self-hosted planner for one person, across all your devices.**
 
-[What’s new in 1.1](#new-in-11) · [Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md)
+[What’s new in 1.2](#new-in-12) · [Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md)
 
 Each day gets a column. Drag a task to Friday, or leave it on today's list.
 If you don't finish it, Dayferry carries it forward automatically.
 Keep books, groceries and ideas that don't need a date below the calendar.
 
-![Five days in Dayferry with a yellow cover review, green sketch sessions on Tuesday and Thursday, and three undated lists](docs/dayferry.png)
+![Five days in Dayferry with the cover checklist open, one item checked and three undated lists below](docs/dayferry.png)
 
 ## Quick start
 
@@ -33,7 +33,38 @@ Keep development sign-in on your own machine.
 Docker Compose with automatic HTTPS or use your own container host. Both options
 use persistent storage and limit Google sign-in to your email address.
 
-## New in 1.1
+## New in 1.2
+
+**Open a checklist right on the board.** Select the count beside a title,
+such as **1/3** on *Review the cover* above. Click or tap an item to check
+or uncheck it. The count updates immediately, and the task stays open even
+when every item is checked. Select the count again to fold the list away.
+This also works in undated lists, in Focus mode and offline.
+
+**Focus on today.** Press **F** or choose **Focus mode** from the toolbar.
+On a phone, open **Account → Focus mode**. Choose a background, hide completed
+tasks or start a timed session. Pick 15, 25, 45 or 60 minutes, or enter your
+own duration. Pause, resume or take a five-minute break when the timer ends. Press **Esc** to return to your previous view.
+
+![Focus mode showing today's tasks, a 25-minute timer and one completed checklist item out of three](docs/screenshots/focus.png)
+
+**Keep images with the task.** Paste a picture, drop it on a note or select
+**Add image** on your phone. Open a thumbnail for a larger view. Attachments
+require a connection. [SQLite backups](docs/backup.md) include all images.
+
+<details>
+<summary>See a checklist with two image attachments</summary>
+
+![A cover review with an interactive checklist and two landscape sketches](docs/screenshots/notes.png)
+
+</details>
+
+**Manage recurring tasks.** When two occurrences land on the same day,
+see the original date and append notes from the earlier task. Skip one
+occurrence or clear the checkboxes in the recurring template.
+[Read the guide](docs/guide.md#focus-mode) for timer, attachment and offline behavior.
+
+## Organize your tasks
 
 **Highlight a task or a whole series.** Choose one of six colors with the
 highlighter beside a task. In the example above, the cover review is yellow
@@ -59,6 +90,8 @@ The tasks keep their order.
 and choose **Download CSV**. Each row includes the date or tab and list,
 position, title, notes, completion status and highlight. For a copy you can
 import back into Dayferry, choose **Download current backup** to save JSON.
+JSON includes images. If the file exceeds the 16 MiB import limit, use a
+[SQLite backup](docs/backup.md) for recovery.
 
 <details>
 <summary>See the list menu and CSV download on a phone</summary>
@@ -87,7 +120,7 @@ to move a task to tomorrow with a right swipe or send it to Trash with a left sw
 
 | Today | Lists |
 | :---: | :---: |
-| ![Today in dark mode with a highlighted cover review, train tickets and a repeating sketch session](docs/screenshots/today.png) | ![Weekend ideas, groceries and reading lists, each with its own Add a to-do field](docs/screenshots/lists.png) |
+| ![Today in dark mode with the cover checklist expanded below its title](docs/screenshots/today.png) | ![Weekend ideas, groceries and reading lists, each with its own Add a to-do field](docs/screenshots/lists.png) |
 
 <details>
 <summary>See the calendar and search on a phone</summary>
@@ -123,7 +156,7 @@ Dayferry uses React and Vite in [apps/web](apps/web), Fastify and SQLite in
 The [Playwright suite](e2e) covers desktop and mobile browsers.
 
 [Local configuration](docs/running-locally.md) · [Contributing and tests](CONTRIBUTING.md) ·
-[Add a language](docs/localization.md) · [Architecture](docs/architecture.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+[Add a language](docs/localization.md) · [Architecture](docs/architecture.md) · [Future ideas](docs/roadmap.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
 ## Contributors
 

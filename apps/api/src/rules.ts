@@ -140,7 +140,8 @@ function untouched(db: Db, rule: Rule, today: CalendarDate): { id: string; occur
     >(
       `SELECT id, occurrence FROM todos
         WHERE rule_id = ? AND occurrence >= ? AND text = ?
-          AND deleted_at IS NULL AND done = 0 AND notes = ? AND highlight IS ? AND day = occurrence`,
+          AND deleted_at IS NULL AND done = 0 AND notes = ? AND highlight IS ? AND day = occurrence
+          AND NOT EXISTS (SELECT 1 FROM task_images WHERE todo_id=todos.id)`,
     )
     .all(rule.id, today, rule.text, rule.notes ?? '', rule.highlight ?? null);
 }

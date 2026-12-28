@@ -18,6 +18,7 @@ import { registerListRoutes } from './routes/lists.ts';
 import { registerRuleRoutes } from './routes/rules.ts';
 import { registerSearchRoutes } from './routes/search.ts';
 import { registerSettingsRoutes } from './routes/settings.ts';
+import { registerImages } from './images.ts';
 import { registerTodoRoutes } from './routes/todos.ts';
 import { purgeDeleted } from './todos.ts';
 
@@ -148,6 +149,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
 
   registerAgentRoutes(app);
   registerTodoRoutes(app);
+  registerImages(app);
   registerListRoutes(app);
   registerRuleRoutes(app);
   registerSearchRoutes(app);

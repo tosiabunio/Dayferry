@@ -1,7 +1,11 @@
+import { NoteImages } from './NoteImages.tsx';
 import { FormatBar, formatShortcut } from './FormatBar.tsx';
 import { msg, locale, pack } from './i18n.ts';
+
 import { HighlightPicker } from './HighlightPicker.tsx';
 import {
+  checklist,
+  setChecked,
   addDays,
   type Tab,
   type List,
@@ -82,6 +86,22 @@ export function DetailsPanel({
 }) {
   const dialog = useModal();
   const kind = rowKind(todo.text);
+  const previous =
+    todo.ruleId && todo.occurrence
+      ? [...store.getState().todos.values()]
+          .filter(
+            (t) =>
+              t.ruleId === todo.ruleId &&
+              t.occurrence &&
+              t.occurrence < todo.occurrence! &&
+              t.day === todo.day &&
+              !t.done &&
+              t.notes &&
+              t.notes !== todo.notes &&
+              !todo.notes.endsWith('\n\n' + t.notes),
+          )
+          .sort((a, b) => b.occurrence!.localeCompare(a.occurrence!))[0]
+      : undefined;
   const [title, setTitle] = useState(todo.text);
   const [notes, setNotes] = useState(todo.notes);
   const [mode, setMode] = useState<'write' | 'preview'>(todo.notes ? 'preview' : 'write');
@@ -174,6 +194,7 @@ export function DetailsPanel({
       className="drawer details"
       aria-label={msg('Details of “{0}”', todo.text)}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         close();
       }}
@@ -302,10 +323,64 @@ export function DetailsPanel({
           {rule && (
             <p className="details__repeat">
               <Repeat size={14} aria-hidden="true" />
+              {todo.occurrence && todo.day !== todo.occurrence && (
+                <>
+                  {msg('Original date')} · {todo.occurrence} ·{' '}
+                </>
+              )}
               {pack().describeRule(rule)} {msg('· Changes here affect only this occurrence.')}
             </p>
           )}
 
+          {todo.ruleId && (
+            <div className="series-actions">
+              {previous && (
+                <details>
+                  <summary>
+                    {msg('Earlier occurrence')} · {previous.occurrence}
+                  </summary>
+                  <p className="earlier-note">{previous.notes}</p>
+                  <button
+                    type="button"
+                    className="date-action"
+                    disabled={notes.length + previous.notes.length + 2 > NOTES_MAX}
+                    onClick={() => {
+                      editNotes([notes, previous.notes].filter(Boolean).join('\n\n'));
+                      saveNotes();
+                      setMode('preview');
+                    }}
+                  >
+                    {msg('Append earlier notes')}
+                  </button>
+                </details>
+              )}
+              {checklist(notes).some((i) => i.checked) && (
+                <button
+                  type="button"
+                  className="date-action"
+                  onClick={() => {
+                    editNotes(setChecked(notes, 'all', false));
+                    saveNotes();
+                  }}
+                >
+                  {msg('Reset checklist')}
+                </button>
+              )}
+              {!todo.done && (
+                <button
+                  type="button"
+                  className="date-action"
+                  onClick={() => {
+                    saveNotes();
+                    store.remove(todo.id);
+                    onClose();
+                  }}
+                >
+                  {msg('Skip this occurrence')}
+                </button>
+              )}
+            </div>
+          )}
           <section className="details__notes" aria-labelledby="details-notes">
             <div className="details__notes-bar">
               <h3 id="details-notes" className="rules__heading">
@@ -325,36 +400,44 @@ export function DetailsPanel({
                 }}
               />
             </div>
-            {mode === 'write' && <FormatBar field={notesRef} update={editNotes} notes />}
-            {mode === 'write' ? (
-              <textarea
-                ref={notesRef}
-                className="details__field"
-                value={notes}
-                maxLength={NOTES_MAX}
-                aria-label={msg('Notes')}
-                placeholder={msg(
-                  'Notes, in Markdown: **bold**, *italic*, - lists, [links](https://…)',
-                )}
-                onChange={(e) => editNotes(e.target.value)}
-                onKeyDown={(e) => formatShortcut(e, editNotes)}
-                onBlur={saveNotes}
-              />
-            ) : notes.trim() ? (
-              // A click on the formatted notes, anywhere but a link, goes back to writing them.
-              <div
-                className="details__preview"
-                onClick={(e) => {
-                  if ((e.target as Element).closest('a')) return;
-                  focusNotes.current = true;
-                  setMode('write');
-                }}
-              >
-                <NotesMarkdown text={notes} />
-              </div>
-            ) : (
-              <p className="details__empty">{msg('No notes yet.')}</p>
-            )}
+            <NoteImages todo={todo} store={store}>
+              {mode === 'write' && <FormatBar field={notesRef} update={editNotes} notes />}
+              {mode === 'write' ? (
+                <textarea
+                  ref={notesRef}
+                  className="details__field"
+                  value={notes}
+                  maxLength={NOTES_MAX}
+                  aria-label={msg('Notes')}
+                  placeholder={msg(
+                    'Notes, in Markdown: **bold**, *italic*, - lists, [links](https://…)',
+                  )}
+                  onChange={(e) => editNotes(e.target.value)}
+                  onKeyDown={(e) => formatShortcut(e, editNotes)}
+                  onBlur={saveNotes}
+                />
+              ) : notes.trim() ? (
+                // A click on the formatted notes, anywhere but a link, goes back to writing them.
+                <div
+                  className="details__preview"
+                  onClick={(e) => {
+                    if ((e.target as Element).closest('a,input,label')) return;
+                    focusNotes.current = true;
+                    setMode('write');
+                  }}
+                >
+                  <NotesMarkdown
+                    text={notes}
+                    onCheck={(index, checked) => {
+                      editNotes(setChecked(notes, index, checked));
+                      saveNotes();
+                    }}
+                  />
+                </div>
+              ) : (
+                <p className="details__empty">{msg('No notes yet.')}</p>
+              )}
+            </NoteImages>
           </section>
         </div>
         <footer className="details__footer">

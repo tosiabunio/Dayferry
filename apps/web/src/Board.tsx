@@ -1,3 +1,5 @@
+import { FocusBar } from './FocusBar.tsx';
+
 import { msg, pack, unitName } from './i18n.ts';
 import {
   addDays,
@@ -11,6 +13,7 @@ import {
   type Todo,
 } from '@dayferry/domain';
 import {
+  Focus,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -127,19 +130,26 @@ export function Board({
   }, [store, onSignOut]);
   const width = useViewportWidth();
   const phone = width < PHONE_MAX_WIDTH;
-  const columns = effectiveColumns(state.settings?.columns ?? 5, width);
+  const [focus, setFocus] = useState(() => sessionStorage.getItem('dayferry-focus') === '1');
+  const [hide, setHide] = useState(() => sessionStorage.getItem('dayferry-focus-hide') === '1');
+  const [tint, setTint] = useState(() => localStorage.getItem('dayferry-focus-tint') ?? 'plain');
+  const toggleFocus = () => {
+    sessionStorage.setItem('dayferry-focus', focus ? '0' : '1');
+    setFocus(!focus);
+  };
+  const columns = focus ? 1 : effectiveColumns(state.settings?.columns ?? 5, width);
   const today = state.today ?? browserToday();
 
   // Where the board opens: today, or yesterday when chosen and today still shows beside it.
   const home = state.settings?.startOn === 'yesterday' && columns >= 3 ? addDays(today, -1) : today;
   // The first day shown. Null follows home, so it moves on when a new day starts.
   const [chosenStart, setChosenStart] = useState<CalendarDate | null>(null);
-  const start = chosenStart ?? home;
+  const start = focus ? today : (chosenStart ?? home);
   const days = useMemo(() => visibleDays(start, columns), [start, columns]);
   const goTo = (day: CalendarDate) => setChosenStart(day === home ? null : day);
   // On a phone, the days and the lists are two screens.
   const [screen, setScreen] = useState<Screen>('days');
-  const onLists = phone && screen === 'lists';
+  const onLists = !focus && phone && screen === 'lists';
   const [confirmDialog, confirm] = useConfirm();
   // The repeating to-dos: the drawer that lists them, and the dialog that makes or changes one.
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -165,7 +175,7 @@ export function Board({
   const [calendar, setCalendar] = useState<{ day: CalendarDate; moveId?: string } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
-  const showCompleted = state.settings?.showCompleted ?? true;
+  const showCompleted = focus ? !hide : (state.settings?.showCompleted ?? true);
   const context = useMemo(
     () => ({
       bulletStyle: state.settings?.bulletStyle ?? 'plain',
@@ -224,7 +234,7 @@ export function Board({
   useLiveUpdates(store);
 
   const { drag, columnsEl, onPointerDown, onPointerMove, onPointerUp, onPointerCancel } =
-    useBoardDrag(store, start, goTo, setScreen);
+    useBoardDrag(store, start, focus ? () => {} : goTo, focus ? () => {} : setScreen);
   const settings = state.settings;
   const calendarDays = days.map((day) => ({
     day,
@@ -263,6 +273,7 @@ export function Board({
       setDetailsId(null);
       setFocusRequest({ selector: `li[data-id="${todo.id}"]`, flash: true, at: Date.now() });
     }
+    if (focus) return;
     goTo(day);
     setScreen('days');
   };
@@ -286,6 +297,23 @@ export function Board({
         e.preventDefault();
         action();
       };
+      if (
+        !mod &&
+        !e.altKey &&
+        ((!typing && key === 'f') ||
+          (focus &&
+            key === 'Escape' &&
+            (!typing || (e.target as Element).closest('.focus-header'))))
+      )
+        return run(toggleFocus);
+      if (focus) {
+        if (!typing && mod && key === 'z' && !e.shiftKey && store.undo()) e.preventDefault();
+        if (!typing && !mod && !e.altKey && key === 'n')
+          run(() =>
+            setFocusRequest({ selector: 'main .todo__input', flash: false, at: Date.now() }),
+          );
+        return;
+      }
       if (mod && !e.altKey && !e.shiftKey && key === 'k') return run(() => setSearchOpen(true));
       if (typing) return;
       if (mod && !e.altKey && !e.shiftKey && key === 'z') {
@@ -337,6 +365,9 @@ export function Board({
   const themeIcon = settings?.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />;
   // The account menu holds the preferences and, on a phone, what the top bar has no room for.
   const menuItems: AccountMenuItem[] = [
+    ...(phone
+      ? [{ label: msg('Focus mode'), icon: <Focus size={16} />, onSelect: toggleFocus }]
+      : []),
     {
       label: msg('Undo last change'),
       icon: <Undo2 size={16} aria-hidden="true" />,
@@ -400,84 +431,106 @@ export function Board({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
+        data-focus={focus ? tint : undefined}
         inert={signingOut}
         className={`board${phone ? ' board--phone' : ''}`}
       >
-        <header className="topbar">
-          <span className="wordmark wordmark--small">Dayferry</span>
-          {!phone && <p className="topbar__range">{rangeLabel(days[0]!, days.at(-1)!)}</p>}
-          <div className="topbar__controls">
-            <nav className="nav" aria-label={msg('Days')} hidden={onLists}>
-              {!phone && columns > 1 && (
-                <IconButton
-                  label={msg('Back {0} days', columns)}
-                  onClick={() => goTo(addDays(start, -columns))}
+        <FocusBar
+          active={focus}
+          exit={toggleFocus}
+          hide={hide}
+          setHide={(value) => {
+            setHide(value);
+            sessionStorage.setItem('dayferry-focus-hide', value ? '1' : '0');
+          }}
+          tint={tint}
+          setTint={(value) => {
+            setTint(value);
+            localStorage.setItem('dayferry-focus-tint', value);
+          }}
+        />
+        {!focus && (
+          <header className="topbar">
+            <span className="wordmark wordmark--small">Dayferry</span>
+            {!phone && <p className="topbar__range">{rangeLabel(days[0]!, days.at(-1)!)}</p>}
+            <div className="topbar__controls">
+              <nav className="nav" aria-label={msg('Days')} hidden={onLists}>
+                {!phone && columns > 1 && (
+                  <IconButton
+                    label={msg('Back {0} days', columns)}
+                    onClick={() => goTo(addDays(start, -columns))}
+                  >
+                    <ChevronsLeft size={18} />
+                  </IconButton>
+                )}
+                <IconButton label={msg('Previous day')} onClick={() => goTo(addDays(start, -1))}>
+                  <ChevronLeft size={18} />
+                </IconButton>
+                <button
+                  type="button"
+                  className="nav__today"
+                  disabled={start === home}
+                  onClick={() => goTo(home)}
                 >
-                  <ChevronsLeft size={18} />
+                  {msg('Today')}
+                </button>
+                <IconButton label={msg('Next day')} onClick={() => goTo(addDays(start, 1))}>
+                  <ChevronRight size={18} />
+                </IconButton>
+                {!phone && columns > 1 && (
+                  <IconButton
+                    label={msg('Forward {0} days', columns)}
+                    onClick={() => goTo(addDays(start, columns))}
+                  >
+                    <ChevronsRight size={18} />
+                  </IconButton>
+                )}
+              </nav>
+              {!phone && settings && (
+                <Segmented
+                  label={msg('Days shown')}
+                  value={settings.columns}
+                  options={COLUMN_CHOICES.map((n) => ({
+                    value: n,
+                    label: n + ' ' + unitName('day', n),
+                    text: String(n),
+                  }))}
+                  onChange={(n) => store.updateSettings({ columns: n })}
+                />
+              )}
+              {(!phone || width >= 460) && (
+                <IconButton label={msg('Focus mode')} onClick={toggleFocus} aria-keyshortcuts="F">
+                  <Focus size={18} />
                 </IconButton>
               )}
-              <IconButton label={msg('Previous day')} onClick={() => goTo(addDays(start, -1))}>
-                <ChevronLeft size={18} />
-              </IconButton>
-              <button
-                type="button"
-                className="nav__today"
-                disabled={start === home}
-                onClick={() => goTo(home)}
+              <IconButton
+                label={msg('Search')}
+                aria-keyshortcuts="/ Control+K Meta+K"
+                onClick={() => setSearchOpen(true)}
               >
-                {msg('Today')}
-              </button>
-              <IconButton label={msg('Next day')} onClick={() => goTo(addDays(start, 1))}>
-                <ChevronRight size={18} />
+                <Search size={18} />
               </IconButton>
-              {!phone && columns > 1 && (
-                <IconButton
-                  label={msg('Forward {0} days', columns)}
-                  onClick={() => goTo(addDays(start, columns))}
-                >
-                  <ChevronsRight size={18} />
+              <IconButton
+                label={msg('Repeating to-dos')}
+                aria-keyshortcuts="R"
+                onClick={() => setRulesOpen(true)}
+              >
+                <Repeat size={18} />
+              </IconButton>
+              {!phone && settings && (
+                <IconButton label={themeLabel} onClick={toggleTheme}>
+                  {themeIcon}
                 </IconButton>
               )}
-            </nav>
-            {!phone && settings && (
-              <Segmented
-                label={msg('Days shown')}
-                value={settings.columns}
-                options={COLUMN_CHOICES.map((n) => ({
-                  value: n,
-                  label: n + ' ' + unitName('day', n),
-                  text: String(n),
-                }))}
-                onChange={(n) => store.updateSettings({ columns: n })}
+              <AccountMenu
+                pending={state.unsent}
+                user={user}
+                items={menuItems}
+                onSignOut={() => void signOut()}
               />
-            )}
-            <IconButton
-              label={msg('Search')}
-              aria-keyshortcuts="/ Control+K Meta+K"
-              onClick={() => setSearchOpen(true)}
-            >
-              <Search size={18} />
-            </IconButton>
-            <IconButton
-              label={msg('Repeating to-dos')}
-              aria-keyshortcuts="R"
-              onClick={() => setRulesOpen(true)}
-            >
-              <Repeat size={18} />
-            </IconButton>
-            {!phone && settings && (
-              <IconButton label={themeLabel} onClick={toggleTheme}>
-                {themeIcon}
-              </IconButton>
-            )}
-            <AccountMenu
-              pending={state.unsent}
-              user={user}
-              items={menuItems}
-              onSignOut={() => void signOut()}
-            />
-          </div>
-        </header>
+            </div>
+          </header>
+        )}
 
         {state.storageFailed && (
           <div role="alert" className="banner">
@@ -532,18 +585,19 @@ export function Board({
           ))}
         </main>
 
-        <ListsPane
-          variant={phone ? 'screen' : 'pane'}
-          hidden={phone && !onLists}
-          state={state}
-          store={store}
-          drag={drag}
-          chosenTab={chosenTab}
-          onSelectTab={selectTab}
-          confirm={confirm}
-        />
-
-        {phone && <BottomNav screen={screen} onChange={setScreen} />}
+        {!focus && (
+          <ListsPane
+            variant={phone ? 'screen' : 'pane'}
+            hidden={phone && !onLists}
+            state={state}
+            store={store}
+            drag={drag}
+            chosenTab={chosenTab}
+            onSelectTab={selectTab}
+            confirm={confirm}
+          />
+        )}
+        {!focus && phone && <BottomNav screen={screen} onChange={setScreen} />}
         {rulesOpen && (
           <RulesDrawer
             rules={state.rules}
@@ -602,7 +656,7 @@ export function Board({
               store.move(details.id, place, null);
               setDetailsId(null);
               const moved = store.getState().todos.get(details.id);
-              if (moved) jumpTo(moved);
+              if (moved && !focus) jumpTo(moved);
             }}
             onMove={() => setCalendar({ day: details.day ?? today, moveId: details.id })}
             todo={details}

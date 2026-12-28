@@ -11,12 +11,13 @@
     "backup": "tsx src/runBackup.ts"
   },
   "dependencies": {
+    "@dayferry/domain": "*",
     "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^11.0.0",
-    "@dayferry/domain": "*",
     "better-sqlite3": "^13.2.0",
     "fastify": "^5.12.8",
     "openid-client": "^6.9.1",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },

@@ -145,8 +145,8 @@ Keep the data volume and certificate storage across upgrades. Avoid
 schema change, use the previous code with its matching pre-upgrade backup.
 
 **Version** — Open **Account** to check the client build. Local builds show
-`1.1.000` by default. CI builds use the workflow run number, for example
-`1.1.042` for run 42. Record the Git commit to identify a local build precisely.
+`1.2.000` by default. CI builds use the workflow run number, for example
+`1.2.042` for run 42. Record the Git commit to identify a local build precisely.
 
 ## Troubleshooting
 

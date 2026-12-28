@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { Bold, Italic, Link, Heading, List, ListChecks } from 'lucide-react';
 import type { KeyboardEvent, RefObject } from 'react';
 import { msg } from './i18n.ts';
@@ -13,11 +14,10 @@ function apply(field: Field, format: Format, update: (value: string) => void) {
   );
   if (field.maxLength >= 0 && result.text.length > field.maxLength) return;
   field.focus();
-  update(result.text);
-  requestAnimationFrame(() => {
-    if (field.isConnected && field.value === result.text)
-      field.setSelectionRange(result.start, result.end);
-  });
+  // Apply the selection before another key can change it.
+  flushSync(() => update(result.text));
+  if (field.isConnected && field.value === result.text)
+    field.setSelectionRange(result.start, result.end);
 }
 export function formatShortcut(event: KeyboardEvent<Field>, update: (value: string) => void) {
   if (

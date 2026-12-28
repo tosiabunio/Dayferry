@@ -1,6 +1,8 @@
 # Back up and restore Dayferry
 
-Use a SQLite backup to restore board data, sessions and agent access.
+Use a SQLite backup to restore board data, image attachments, thumbnails,
+sessions and agent access. Images are stored in the database on the same volume.
+Budget for larger database files and backup copies as you add pictures.
 Keep the deployment configuration and OAuth credentials separately.
 To add missing records from another installation, use [JSON import and export](guide.md#sync-and-import).
 JSON exports leave out sessions, agent tokens and agent activity.

@@ -91,7 +91,7 @@ test('Polish task actions fit a narrow phone with list destinations', async ({ p
     true,
   );
   await expect(page.getByRole('button', { name: 'Żółty', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lista kontrolna' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lista kontrolna', exact: true })).toBeVisible();
   expect(
     await page.locator('.details__body').evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);

@@ -18,6 +18,7 @@ import { getSettings } from './settings.ts';
 import { conflict, notFound } from './errors.ts';
 
 export interface TodoRow {
+  image_ids?: string;
   id: string;
   text: string;
   highlight: Highlight | null;
@@ -42,6 +43,9 @@ export const toTodo = (row: TodoRow): Todo => ({
   text: row.text,
   highlight: row.highlight,
   notes: row.notes,
+  ...(row.image_ids && row.image_ids !== '[]'
+    ? { imageIds: JSON.parse(row.image_ids) as string[] }
+    : {}),
   done: row.done === 1,
   doneAt: row.done_at,
   day: row.day,
@@ -57,7 +61,7 @@ export const toTodo = (row: TodoRow): Todo => ({
 export function todosOnDays(db: Db, from: CalendarDate, to: CalendarDate): Todo[] {
   return db
     .prepare<[string, string], TodoRow>(
-      `SELECT * FROM todos
+      `SELECT * FROM todos_with_images
         WHERE day BETWEEN ? AND ? AND deleted_at IS NULL
         ORDER BY day, position, created_at, id`,
     )
@@ -66,7 +70,7 @@ export function todosOnDays(db: Db, from: CalendarDate, to: CalendarDate): Todo[
 }
 
 function row(db: Db, id: string): TodoRow | undefined {
-  return db.prepare<[string], TodoRow>('SELECT * FROM todos WHERE id = ?').get(id);
+  return db.prepare<[string], TodoRow>('SELECT * FROM todos_with_images WHERE id = ?').get(id);
 }
 
 /** Whether a to-do with this id was ever made, deleted or not. */
@@ -91,7 +95,7 @@ export function getTodo(db: Db, id: string): Todo {
 export function todosInLists(db: Db): Todo[] {
   return db
     .prepare<[], TodoRow>(
-      `SELECT todos.* FROM todos
+      `SELECT todos.* FROM todos_with_images todos
          JOIN lists ON lists.id = todos.list_id
          JOIN tabs ON tabs.id = lists.tab_id
         WHERE todos.deleted_at IS NULL AND lists.deleted_at IS NULL AND tabs.deleted_at IS NULL
@@ -361,6 +365,9 @@ export function purgeDeleted(db: Db, now: Date): number {
   const before = cutoff(now);
   return db.transaction(() =>
     [
+      // Recurrence needs the row to prevent regeneration, but not its attachments.
+      `DELETE FROM task_images WHERE todo_id IN
+         (SELECT id FROM todos WHERE deleted_at < ? AND rule_id IS NOT NULL)`,
       `DELETE FROM todos WHERE deleted_at IS NOT NULL AND deleted_at < ? AND rule_id IS NULL`,
       `DELETE FROM lists WHERE deleted_at IS NOT NULL AND deleted_at < ?
          AND NOT EXISTS (SELECT 1 FROM todos WHERE todos.list_id = lists.id)`,

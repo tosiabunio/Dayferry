@@ -88,6 +88,16 @@ export const agentTools: Tool[] = [
       highlight,
       notes: z.string().max(50000).optional(),
       done: z.boolean().optional(),
+      checklist: z
+        .strictObject({
+          index: z.int().nonnegative(),
+          checked: z.boolean(),
+          text: z.string().min(1),
+        })
+        .optional()
+        .describe(
+          'Set a Markdown checkbox by zero-based index and exact current item text, excluding its marker. Omit notes when using checklist.',
+        ),
     }),
   ),
   tool(

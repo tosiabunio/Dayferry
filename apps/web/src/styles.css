@@ -531,6 +531,7 @@ button {
 }
 
 .todo {
+  --row-action-width: 24px;
   /* Leave room for the inset stripe and the check button's negative margin. */
   --stripe-width: 3px;
   padding-left: calc(var(--stripe-width) + 5px);
@@ -742,7 +743,7 @@ button {
 .todo__action {
   display: grid;
   place-items: center;
-  width: 24px;
+  width: var(--row-action-width);
   height: var(--row);
   padding: 0;
   border: 0;
@@ -2796,4 +2797,302 @@ kbd + kbd {
 }
 .details__head + .format-bar {
   margin-top: -8px;
+}
+
+.todo__progress {
+  font-size: 0.78em;
+  padding: 1px 5px;
+  background: var(--hover);
+  border-radius: 5px;
+  margin-left: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.notes__task input {
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.earlier-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow: auto;
+}
+.series-actions summary {
+  cursor: pointer;
+}
+.series-actions .date-action {
+  margin-right: 12px;
+}
+
+.board[data-focus] {
+  background: color-mix(in srgb, var(--focus-tone, var(--bg)) 10%, var(--bg));
+}
+.board[data-focus='sea'] {
+  --focus-tone: #579bd1;
+}
+.board[data-focus='leaf'] {
+  --focus-tone: #65af82;
+}
+.board[data-focus='sand'] {
+  --focus-tone: #eab667;
+}
+.board[data-focus] .columns,
+.focus-header {
+  width: min(100%, 650px);
+  margin-inline: auto;
+}
+.board[data-focus] .day__jump {
+  display: none;
+}
+.focus-header {
+  padding: 14px 18px;
+  max-height: 44%;
+  overflow: auto;
+}
+.focus-header strong {
+  font: 1.4rem var(--font-heading);
+  text-transform: uppercase;
+}
+.focus-line,
+.focus-options,
+.focus-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.focus-line:first-child {
+  justify-content: space-between;
+}
+.focus-options {
+  font-size: 14px;
+  padding: 6px 0;
+}
+.focus-options label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.focus-options input[type='number'] {
+  width: 72px;
+}
+.focus-options .date-action {
+  color: var(--text);
+  min-width: 34px;
+}
+.focus-options [aria-pressed='true'] {
+  outline: 1px solid var(--accent);
+}
+.focus-controls {
+  margin-block: 12px;
+}
+.focus-controls [role='timer'] {
+  font-size: clamp(2rem, 7vw, 3rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.focus-mini {
+  background: var(--hover);
+  color: var(--text);
+  border: 0;
+  cursor: pointer;
+  padding: 6px;
+  font-size: 14px;
+}
+@media (max-width: 450px) {
+  .focus-header {
+    padding: 6px 10px;
+  }
+  .focus-options {
+    gap: 4px;
+  }
+  .focus-controls {
+    margin-block: 4px;
+  }
+}
+
+.note-images {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+.attachments {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.attachment {
+  position: relative;
+}
+.attachment > button:first-child {
+  display: block;
+  border: 0;
+  padding: 0;
+  border-radius: 8px;
+  cursor: zoom-in;
+  background: var(--hover);
+}
+.attachment img {
+  width: 86px;
+  height: 68px;
+  object-fit: cover;
+  display: block;
+  border-radius: 8px;
+}
+.attachment .icon-button {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: var(--surface, var(--bg));
+  color: var(--text);
+  width: 26px;
+  height: 26px;
+}
+.image-preview {
+  background: var(--bg);
+  color: var(--text);
+  border: none;
+  padding: 10px;
+  border-radius: 10px;
+}
+.image-preview img {
+  display: block;
+  max-width: 85vw;
+  max-height: 76dvh;
+  object-fit: contain;
+}
+.image-preview .icon-button {
+  margin-left: auto;
+}
+.image-preview::backdrop {
+  background: #000a;
+}
+
+.focus-controls .button {
+  width: auto;
+  min-width: 84px;
+  border-radius: 24px;
+  min-height: 38px;
+  padding: 0 16px;
+  background: var(--text);
+  color: var(--bg);
+  border: none;
+  cursor: pointer;
+}
+.focus-controls .button:disabled {
+  opacity: 0.55;
+}
+.focus-controls {
+  gap: 14px;
+}
+.focus-header {
+  flex-shrink: 0;
+}
+.focus-header .icon-button {
+  color: var(--text);
+}
+.focus-options .input {
+  font-size: 16px;
+}
+.focus-controls [role='timer'] {
+  font-weight: 500;
+}
+@media (max-width: 450px) {
+  .focus-controls {
+    gap: 8px;
+  }
+  .focus-header {
+    max-height: 46%;
+  }
+}
+
+/* Keep the count still when the toolbar appears. Only the first line needs space. */
+@media (hover: hover) {
+  .todo__body:has(.checklist-toggle)::before {
+    content: '';
+    float: right;
+    width: calc(3 * var(--row-action-width));
+    height: var(--row);
+  }
+  .todo:has(.checklist-toggle) .todo__actions {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+.checklist-toggle {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 2px;
+  min-height: 24px;
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.checklist-toggle:hover,
+.checklist-toggle[aria-expanded='true'] {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.checklist-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.todo:has(> .row-checklist) {
+  flex-wrap: wrap;
+}
+.row-checklist {
+  --indent: calc(var(--gutter) - 6px);
+  flex: 0 0 calc(100% - var(--indent));
+  min-width: 0;
+  margin: 0 0 6px var(--indent);
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+.row-checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 4px;
+  min-height: 32px;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.row-checklist label:hover {
+  background: var(--hover);
+}
+.row-checklist input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0.12em 0 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.row-checklist input:checked + span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.row-checklist a {
+  color: inherit;
+}
+@media (pointer: coarse) {
+  .checklist-toggle {
+    min-height: 32px;
+    padding-inline: 8px;
+  }
+  .row-checklist label {
+    min-height: 42px;
+    padding-block: 10px;
+  }
 }

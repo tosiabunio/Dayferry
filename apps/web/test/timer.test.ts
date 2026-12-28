@@ -1,0 +1,18 @@
+import { expect, it } from 'vitest';
+import { fresh, remaining, restoreTimer, toggle, displayTime } from '../src/timer.ts';
+it('uses a deadline instead of counting ticks, including across reload and sleep', () => {
+  const running = toggle(fresh(25), 500);
+  const reloaded = restoreTimer(JSON.stringify(running));
+  expect(displayTime(remaining(reloaded, 1501))).toBe('24:59');
+  expect(remaining(reloaded, 10_000_000)).toBe(0);
+});
+it('pauses and resumes without charging time spent paused', () => {
+  const paused = toggle(toggle(fresh(1), 1000), 25000);
+  expect(remaining(paused, 180000)).toBe(36000);
+  expect(remaining(toggle(paused, 180000), 181000)).toBe(35000);
+  expect(displayTime(fresh(45, 'break').remaining)).toBe('05:00');
+});
+it('recovers from invalid persisted clocks', () => {
+  for (const value of [null, '{', '{}', JSON.stringify(fresh(0))])
+    expect(restoreTimer(value)).toEqual(fresh());
+});

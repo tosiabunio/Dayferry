@@ -1,6 +1,14 @@
-import { todayIn, type DaysResponse, type MoveTodoResponse, type Todo } from '@dayferry/domain';
+import {
+  checklist,
+  setChecked,
+  todayIn,
+  type DaysResponse,
+  type MoveTodoResponse,
+  type Todo,
+} from '@dayferry/domain';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { conflict } from '../errors.ts';
 import { highlight } from '../highlight.ts';
 import { daysOf, sourceOf } from '../events.ts';
 import { calendarDate, changedAt, daysQuery, idParam, parse, todoText, uuid } from '../input.ts';
@@ -38,6 +46,9 @@ const updateBody = z
     highlight,
     notes: z.string().max(50_000).optional(),
     done: z.boolean().optional(),
+    checklist: z
+      .strictObject({ index: z.int().nonnegative(), checked: z.boolean(), text: z.string().min(1) })
+      .optional(),
   })
   .refine((b) => Object.keys(b).length > 0, 'Nothing to change');
 
@@ -95,10 +106,16 @@ export function registerTodoRoutes(app: FastifyInstance): void {
     const at = now();
     const edited = changedAt(req, at);
     const before = getTodo(db, id);
+    const { checklist: change, ...patch } = parse(updateBody, req.body);
+    if (change) {
+      if (patch.notes !== undefined || checklist(before.notes)[change.index]?.text !== change.text)
+        throw conflict('Check the current checklist before editing.');
+      patch.notes = setChecked(before.notes, change.index, change.checked);
+    }
     const todo = updateTodo(
       db,
       id,
-      parse(updateBody, req.body),
+      patch,
       at,
       edited,
       edited ? todayIn(getSettings(db).timezone, new Date(edited)) : undefined,

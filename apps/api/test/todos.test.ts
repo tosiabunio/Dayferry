@@ -472,11 +472,18 @@ describe('trash', () => {
     const day = '2026-12-08';
     await call('POST', '/api/rules', { text: 'Daily', unit: 'day', every: 1, startDate: day });
     const { id } = (await days(day, day)).todos[0];
+    t.db
+      .prepare('INSERT INTO task_images (id,todo_id,full,thumb) VALUES(?,?,?,?)')
+      .run(crypto.randomUUID(), id, Buffer.from('full'), Buffer.from('thumb'));
+    const image = t.db.prepare('SELECT id FROM task_images WHERE todo_id=?');
     await call('DELETE', '/api/todos/' + id);
     t.clock.advance(30 * 86400000);
     expect((await call('GET', '/api/trash')).json()).toHaveLength(1);
+    purgeDeleted(t.db, t.clock.now);
+    expect(image.get(id)).toBeDefined();
     t.clock.advance(1);
     purgeDeleted(t.db, t.clock.now);
+    expect(image.get(id)).toBeUndefined();
     expect((await call('GET', '/api/trash')).json()).toEqual([]);
     expect((await call('POST', '/api/todos/' + id + '/restore')).statusCode).toBe(404);
     expect(t.db.prepare('select id from todos where id=?').get(id)).toEqual({ id });

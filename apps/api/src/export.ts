@@ -10,7 +10,18 @@ import { toTodo, type TodoRow } from './todos.ts';
  * Everything the owner keeps here, in one object: the settings, and every tab, list, rule and
  * to-do, deleted ones too until they are purged. Sessions and the sign-in record are left out.
  */
-export function exportAll(db: Db, now: Date): ExportFile {
+export function exportAll(db: Db, now: Date, includeImages = true): ExportFile {
+  const images = new Map<string, string[]>();
+  if (includeImages)
+    for (const { todo_id, full } of db
+      .prepare<[], { todo_id: string; full: Buffer }>(
+        'SELECT todo_id,full FROM task_images ORDER BY rowid',
+      )
+      .iterate()) {
+      const list = images.get(todo_id) ?? [];
+      list.push(full.toString('base64'));
+      images.set(todo_id, list);
+    }
   const all = <T>(sql: string) => db.prepare<[], T>(sql).all();
   return {
     app: 'dayferry',
@@ -31,6 +42,10 @@ export function exportAll(db: Db, now: Date): ExportFile {
     })),
     todos: all<TodoRow>(
       'SELECT * FROM todos ORDER BY day IS NULL, day, list_id, position, created_at, id',
-    ).map((row) => ({ ...toTodo(row), deletedAt: row.deleted_at })),
+    ).map((row) => ({
+      ...toTodo(row),
+      ...(images.has(row.id) ? { images: images.get(row.id)! } : {}),
+      deletedAt: row.deleted_at,
+    })),
   };
 }

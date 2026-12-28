@@ -85,6 +85,20 @@ Task and rule creation and edits accept an optional `highlight` field.
 Choose `yellow`, `orange`, `pink`, `purple`, `blue` or `green`. Send `null`
 to clear it. Omitting the field on an edit preserves the existing color.
 
+## Checklists
+
+Use `edit_task` with the task ID and the zero-based index of a checkbox in
+the task's Markdown notes. Include its current first line without the list
+marker or checkbox. Only Markdown checklist items count, in document order.
+
+```json
+{"id":"TASK_UUID","checklist":{"index":0,"text":"Read the proof","checked":true}}
+```
+
+Omit `notes` when using `checklist`. Re-read the task on a conflict. The parent
+task stays open unless you also change `done`. Image content and image management
+are available only through the owner's browser session.
+
 ## Repeating tasks
 
 The local `preview_rule` tool returns a rule and up to five dates without reading

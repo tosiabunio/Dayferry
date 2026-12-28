@@ -53,6 +53,11 @@ for (const theme of ['dark', 'light'] as const) {
       await palette.getByRole('button', { name: 'Yellow' }).click();
       await expect(row).toHaveAttribute('data-highlight', 'yellow');
       await expectAccessible(page, 'board');
+      await page.keyboard.press('f');
+      await page.getByRole('button', { name: 'Focus settings' }).click();
+      await expectAccessible(page, 'focus');
+      await page.getByRole('button', { name: 'Exit focus mode' }).click();
+
       await today(page)
         .getByRole('button', { name: /Go to date/ })
         .click();

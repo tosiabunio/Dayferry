@@ -47,6 +47,7 @@ export function ColumnBody({
             drag={drag}
             onHighlight={(highlight) => store.update(todo.id, { highlight })}
             onToggle={() => store.update(todo.id, { done: !todo.done })}
+            onNotes={(notes) => store.update(todo.id, { notes })}
             onSave={(text) => store.update(todo.id, { text })}
             onDelete={() => store.remove(todo.id)}
             onMoveBy={(step) => store.moveBy(todo.id, step)}

@@ -1,6 +1,8 @@
 import { HighlightPicker } from './HighlightPicker.tsx';
 import { msg, unitName } from './i18n.ts';
 import {
+  checklist,
+  setChecked,
   EVERY_MAX,
   nextOccurrences,
   weekday,
@@ -184,6 +186,15 @@ function RuleForm({
           onChange={(e) => setNotes(e.target.value)}
         />
       </label>
+      {!single && checklist(notes).some((i) => i.checked) && (
+        <button
+          type="button"
+          className="date-action"
+          onClick={() => setNotes(setChecked(notes, 'all', false))}
+        >
+          {msg('Clear checks in template')}
+        </button>
+      )}
       <HighlightPicker value={highlight} onChange={setHighlight} />
       {!single && (
         <>

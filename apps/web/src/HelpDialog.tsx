@@ -13,6 +13,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
       keys: [
         [['←', '→'], msg('Previous or next day')],
         [['Shift ←', 'Shift →'], msg('Back or forward a screen of days')],
+        [['F'], msg('Focus mode')],
         [['G'], msg('Go to date')],
         [['T'], msg('Back to today')],
         [['N'], msg('Add a to-do to today')],

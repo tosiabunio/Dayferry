@@ -46,6 +46,7 @@ export type Highlight = (typeof HIGHLIGHTS)[number];
 
 /** A to-do, on a day or in a list. */
 export interface Todo {
+  imageIds?: string[];
   id: string;
   text: string;
   highlight?: Highlight | null;
@@ -282,7 +283,7 @@ export interface ExportFile {
   tabs: Kept<Tab>[];
   lists: Kept<List>[];
   rules: Kept<Rule>[];
-  todos: Kept<Todo>[];
+  todos: (Kept<Todo> & { images?: string[] })[];
 }
 
 /** `PATCH /api/settings`: any of the preferences, at least one. */

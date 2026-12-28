@@ -108,6 +108,14 @@ IDs and recurring occurrences are preserved. [JSON exports](../apps/api/src/expo
 omit sessions, agent tokens and activity. Use a [SQLite backup](backup.md) for
 full recovery.
 
+Migration `0009_images` stores WebP images and their thumbnails in
+`task_images`. A view exposes only attachment IDs on board reads. Hard deletion
+cascades to the images. JSON exports embed the image bytes in base64 and import
+regenerates thumbnails and IDs for new tasks. The existing SQLite backup includes
+both sizes. [Checklist parsing](../packages/domain/src/checklist.ts) is shared
+between the browser and the API. Checks change the Markdown source and follow
+the usual conflict rules for notes.
+
 The [CSV endpoint](../apps/api/src/routes/export.ts) reads the same snapshot as
 JSON. It includes saved, non-deleted tasks and computes positions within each
 day or list. It does not generate future occurrences. The [CSV writer](../apps/api/src/csv.ts)

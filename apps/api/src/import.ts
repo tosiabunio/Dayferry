@@ -1,4 +1,6 @@
 import { EVERY_MAX, RECURRENCE_UNITS, positionAfter, type ImportPreview } from '@dayferry/domain';
+import { randomUUID } from 'node:crypto';
+import { encodeImage, maxImages, insertImage } from './images.ts';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { highlight } from './highlight.ts';
@@ -63,6 +65,15 @@ const fileSchema = z.strictObject({
         text: todoText,
         highlight,
         notes: z.string().max(50000),
+        images: z
+          .array(
+            z
+              .base64()
+              .min(4)
+              .max(8 * 1024 * 1024),
+          )
+          .max(maxImages)
+          .optional(),
         done: z.boolean(),
         doneAt: date.nullable(),
         day: calendarDate.nullable(),
@@ -220,7 +231,7 @@ function insert(db: Db, rows: ReturnType<typeof additions>, now: string) {
   if (rows.rules.length) db.prepare('UPDATE settings SET generated_until = NULL WHERE id=1').run();
 }
 
-export function importBackup(db: Db, body: unknown, apply: boolean, now: Date) {
+export async function importBackup(db: Db, body: unknown, apply: boolean, now: Date) {
   const parsed = request.safeParse(body);
   if (!parsed.success) {
     const issue = parsed.error.issues[0]!;
@@ -235,10 +246,19 @@ export function importBackup(db: Db, body: unknown, apply: boolean, now: Date) {
       '0005_agent_access',
       '0006_repeating_tasks',
       '0007_calendar',
+      '0008_highlights',
     ].includes(file.schemaVersion)
   )
     throw badRequest('Unsupported backup version.');
   validateLinks(file);
+  const images = new Map<string, Awaited<ReturnType<typeof encodeImage>>[]>();
+  for (const task of file.todos) {
+    if (!task.images?.length) continue;
+    const encoded = [];
+    for (const data of task.images)
+      encoded.push(await encodeImage(Buffer.from(data, 'base64'), true));
+    images.set(task.id, encoded);
+  }
   return db
     .transaction(() => {
       const rows = additions(db, file);
@@ -282,6 +302,9 @@ export function importBackup(db: Db, body: unknown, apply: boolean, now: Date) {
         if (confirmation !== preview.confirmation)
           throw conflict('Import changed. Preview the file again.');
         insert(db, rows, now.toISOString());
+        for (const todo of todos)
+          for (const image of images.get(todo.id) ?? [])
+            insertImage(db, randomUUID(), todo.id, image);
         if (preferences || labelCount)
           updateSettings(db, {
             ...(preferences ? file.settings : {}),

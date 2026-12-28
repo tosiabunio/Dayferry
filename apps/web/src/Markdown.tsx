@@ -1,4 +1,3 @@
-import { msg } from './i18n.ts';
 import { findMatch } from '@dayferry/domain';
 import type { ReactNode } from 'react';
 import { mayHaveMarks, parseBlocks, parseInline, type Inline } from './markdown.ts';
@@ -54,7 +53,14 @@ function Lines({ lines }: { lines: string[] }) {
 }
 
 /** Notes, with their paragraphs, headings, lists, quotes, and code. */
-export function NotesMarkdown({ text }: { text: string }) {
+export function NotesMarkdown({
+  text,
+  onCheck,
+}: {
+  text: string;
+  onCheck: (index: number, checked: boolean) => void;
+}) {
+  let next = 0;
   return (
     <div className="notes">
       {parseBlocks(text).map((block, i) => {
@@ -77,20 +83,22 @@ export function NotesMarkdown({ text }: { text: string }) {
             const Tag = block.ordered ? 'ol' : 'ul';
             return (
               <Tag key={i}>
-                {block.items.map((item, j) => (
-                  <li key={j} className={item.checked === null ? undefined : 'notes__task'}>
-                    {item.checked !== null && (
-                      <input
-                        type="checkbox"
-                        checked={item.checked}
-                        aria-label={item.checked ? msg('Done') : msg('Not done')}
-                        disabled
-                        readOnly
-                      />
-                    )}
-                    <Lines lines={item.lines} />
-                  </li>
-                ))}
+                {block.items.map((item, j) => {
+                  const index = item.checked === null ? -1 : next++;
+                  return (
+                    <li key={j} className={item.checked === null ? undefined : 'notes__task'}>
+                      {item.checked !== null && (
+                        <input
+                          type="checkbox"
+                          checked={item.checked}
+                          aria-label={item.lines.join(' ')}
+                          onChange={(e) => onCheck(index, e.currentTarget.checked)}
+                        />
+                      )}
+                      <Lines lines={item.lines} />
+                    </li>
+                  );
+                })}
               </Tag>
             );
           }

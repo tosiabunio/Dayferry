@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import type { ExportFile, Todo } from '@dayferry/domain';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { devSignIn, startApp, type TestApp } from './helpers.ts';
@@ -336,4 +337,72 @@ it('imports 1.0 backups without highlights', async () => {
   expect((await apply(file, plan.json().confirmation)).statusCode).toBe(200);
   const result = await exported();
   expect([...result.todos, ...result.rules].every((row) => row.highlight === null)).toBe(true);
+});
+
+it('checks image access and formats, restores JSON and protects a deleted task', async () => {
+  const create = await call('POST', '/api/todos', { text: 'Photo', day: '2026-12-08' });
+  const task = create.json<Todo>();
+  const url = '/api/todos/' + task.id + '/images';
+  const upload = (payload: Buffer) =>
+    t.app.inject({
+      url,
+      method: 'POST',
+      payload,
+      headers: { cookie, 'content-type': 'image/png' },
+    });
+  const data = await sharp({
+    create: { width: 2400, height: 1200, channels: 3, background: 'green' },
+  })
+    .png()
+    .toBuffer();
+  expect(
+    (
+      await t.app.inject({
+        method: 'POST',
+        url,
+        headers: { 'content-type': 'image/png' },
+        payload: data,
+      })
+    ).statusCode,
+  ).toBe(401);
+  expect((await upload(Buffer.from('<svg></svg>'))).statusCode).toBe(400);
+  const res = await upload(data);
+  expect(res.statusCode, res.body).toBe(201);
+  const image = '/api/images/' + res.json().id;
+  expect((await t.app.inject({ url: image })).statusCode).toBe(401);
+  expect((await t.app.inject({ url: image, method: 'DELETE' })).statusCode).toBe(401);
+  const full = await call('GET', image);
+  expect(full.headers['cache-control']).toContain('no-store');
+  expect(await sharp(full.rawPayload).metadata()).toMatchObject({
+    format: 'webp',
+    width: 1920,
+    height: 960,
+  });
+  const mini = await call('GET', image + '?size=thumb');
+  expect((await sharp(mini.rawPayload).metadata()).width).toBe(240);
+  const file = await exported();
+  const fresh = crypto.randomUUID();
+  file.todos[0]!.id = fresh;
+  const plan = await preview(file);
+  expect(plan.statusCode, plan.body).toBe(200);
+  expect((await apply(file, plan.json().confirmation)).statusCode).toBe(200);
+  const copy = (await exported()).todos.find((row) => row.id === fresh);
+  expect(copy?.images).toEqual([full.rawPayload.toString('base64')]);
+  file.todos[0]!.images = ['bm90IGFuIGltYWdl'];
+  expect((await preview(file)).statusCode).toBe(400);
+  await call('DELETE', '/api/todos/' + task.id);
+  expect((await call('GET', image)).statusCode).toBe(404);
+  await call('POST', '/api/todos/' + task.id + '/restore');
+  expect((await call('GET', image)).statusCode).toBe(200);
+  expect((await call('DELETE', image)).statusCode).toBe(204);
+  expect((await call('GET', image)).statusCode).toBe(404);
+});
+it('refuses checklist updates if the item was replaced', async () => {
+  const todo = (await call('POST', '/api/todos', { day: '2026-12-08', text: 'Book' })).json<Todo>();
+  const path = '/api/todos/' + todo.id;
+  await call('PATCH', path, { notes: '- [ ] new' });
+  expect(
+    (await call('PATCH', path, { checklist: { index: 0, text: 'old', checked: true } })).statusCode,
+  ).toBe(409);
+  expect((await exported()).todos[0]?.notes).toBe('- [ ] new');
 });

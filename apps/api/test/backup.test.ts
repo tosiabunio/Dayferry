@@ -9,6 +9,8 @@ import { backupDatabase, checkCopy } from '../src/backup.ts';
 import { loadConfig } from '../src/config.ts';
 import { openDatabase, type Db } from '../src/db.ts';
 import { migrate } from '../src/migrate.ts';
+import { encodeImage, insertImage } from '../src/images.ts';
+import sharp from 'sharp';
 import { createTodo } from '../src/todos.ts';
 import { devSignIn, type TestApp } from './helpers.ts';
 
@@ -86,6 +88,25 @@ it('a backup restores: the app starts on it and has the to-dos', async () => {
     expect(res.json<{ todos: Todo[] }>().todos.map((t) => t.id)).toContain(todo.id);
   } finally {
     await app.close();
+    restored.close();
+  }
+});
+
+it('keeps images and thumbnails in a standalone SQLite restore', async () => {
+  const task = add('Photo');
+  const data = await sharp({ create: { width: 60, height: 40, channels: 3, background: 'blue' } })
+    .png()
+    .toBuffer();
+  const image = await encodeImage(data);
+  insertImage(db, crypto.randomUUID(), task.id, image);
+  const target = path.join(dir, 'restored.db');
+  await backupDatabase(source, target);
+  const restored = new Database(target, { readonly: true });
+  try {
+    expect(
+      restored.prepare('SELECT full,thumb FROM task_images WHERE todo_id=?').get(task.id),
+    ).toEqual(image);
+  } finally {
     restored.close();
   }
 });

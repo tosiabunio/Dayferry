@@ -208,3 +208,30 @@ test('persists an offline highlight through reload and replay', async ({ page, c
   await context.setOffline(false);
   await expect.poll(async () => (await onServer(page)).get(text)?.highlight).toBe('purple');
 });
+
+test('focus timer and checklist edits survive offline reload and replay', async ({
+  page,
+  context,
+}, info) => {
+  const text = unique('Focus offline', info);
+  const row = await addTodo(page, today(page), text);
+  await startEditing(row, text);
+  await row.getByRole('button', { name: /^Open/ }).click();
+  const dialog = page.locator('.details');
+  const saved = answered(page, 'PATCH', /^\/api\/todos\//);
+  await dialog.getByRole('textbox', { name: 'Notes' }).fill('- [ ] Supplies');
+  await dialog.getByRole('radio', { name: 'Preview' }).click();
+  await saved;
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await page.keyboard.press('f');
+  await context.setOffline(true);
+  await row.getByRole('button', { name: /^Checklist for/ }).click();
+  await row.getByRole('checkbox', { name: 'Supplies' }).check();
+  await expect(banner(page)).toContainText('1 change waits');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.reload();
+  await expect(row.locator('.todo__progress')).toHaveText('1/1');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(async () => (await onServer(page)).get(text)?.notes).toBe('- [x] Supplies');
+});

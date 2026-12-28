@@ -2,6 +2,24 @@
 
 [Dayferry overview](../README.md) · [Self-hosting](deployment.md)
 
+## Focus mode
+
+Use **F** outside a text field, the focus icon on the toolbar, or **Account → Focus mode**
+on a phone. Focus shows today in the board's time zone. Add, reorder, edit and
+complete tasks as usual. **Esc** or the close button returns to the previous view.
+Close an open dialog first. Focus settings let you hide completed tasks, change
+the background and hide the idle timer.
+
+Choose 15, 25, 45 or 60 minutes, or enter 1 to 180 whole minutes. Select **Start**.
+Pause and resume as needed. **Reset timer** cancels the session. At the end,
+choose **5 min break** or reset for another session. Leaving focus keeps a running
+timer visible on the board and in the tab title.
+
+The timer belongs to this tab. It works offline and uses a deadline so it catches
+up after sleep or a reload. Closing the tab ends the session. Sound and system
+notifications are opt-in. The browser may delay alerts until the page wakes up
+or require a new interaction to play sound after reloading.
+
 ## Repeating tasks
 
 In a day column, try `Read every weekday`, `Run every Monday, Wednesday and Friday`
@@ -16,6 +34,17 @@ scope before editing. Choosing **This and future occurrences** for a date after
 the series start creates a separate series. **Only this occurrence** changes one task.
 Shared notes apply to untouched tasks. Moved, completed and individually edited
 tasks retain their contents. Deleted occurrences stay deleted.
+
+**Skip this occurrence** sends just that task to Trash. Undo or restore it to
+bring it back. A moved occurrence shows its original date. If an earlier
+unfinished occurrence has different notes on the same day, expand **Earlier
+occurrence** in the later task and choose **Append earlier notes**. This copies
+text and leaves both tasks in place.
+
+**Reset checklist** clears checks on a single occurrence. To start future
+tasks with empty checkboxes, choose **Edit series**, select the intended scope,
+then **Clear checks in template** and save. Individual checks on a task never
+change the shared template.
 
 ## Organizing and formatting tasks
 
@@ -33,6 +62,28 @@ for bold, italics or a link. On macOS use **⌘** instead of **Ctrl**. For a lin
 type the URL over the selected placeholder. The toolbar in details also supports
 headings and bullets. In notes, select several lines and choose **Checklist**
 to turn each into a checkbox. Dayferry stores the Markdown source.
+
+In **Preview**, tick an item to switch between `- [ ]` and `- [x]`. The row
+shows completed items over total items. Select the count (for example **1/3**)
+to expand the checklist under the title. Select an item to toggle it, then
+select the count again to collapse the list. The main task stays independent.
+Use **Undo last change** on the board to undo a check. Checks sync as note edits, including after offline work.
+
+## Images in notes
+
+While online, choose **Add image**, drop files onto the note or paste an image
+into the editor. Each task holds up to eight still JPEG, PNG or WebP images
+of up to 12 MiB and 50 megapixels each. The server stores a WebP copy up to
+1920 pixels on its longest side and a thumbnail. Keep the original separately
+if you need full resolution. Select a thumbnail to enlarge it. Confirming
+**Remove image** permanently deletes that attachment.
+
+Images belong to the individual task. Restoring a task from Trash recovers its
+images. Cleanup removes them after 30 days in Trash, including skipped occurrences.
+Attachments require an owner session and a connection. Text and checkboxes
+remain editable offline. Allow for image data when sizing backups. CSV omits
+images. JSON includes them, so use a [SQLite backup](backup.md) for recovery
+if the JSON file exceeds the 16 MiB import limit.
 
 ## Calendar and task display
 
@@ -71,7 +122,7 @@ CSV excludes deleted records and recurrence rules. Use JSON for reimport.
 Choose a Dayferry JSON export (up to 16 MiB), then **Preview import**.
 The [importer](../apps/api/src/import.ts) accepts the current schema and older
 exports with schema versions `0004_rollover_origin`, `0005_agent_access`,
-`0006_repeating_tasks` or `0007_calendar`. Older tasks start without a highlight.
+`0006_repeating_tasks`, `0007_calendar` or `0008_highlights`. Tasks from older versions without highlight data start with no highlight.
 
 Check the counts before choosing **Confirm import**. Dayferry adds all eligible
 missing records. It skips IDs and recurring occurrences still present on the server,
