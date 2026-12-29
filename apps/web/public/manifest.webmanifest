@@ -4,7 +4,11 @@
   "short_name": "Dayferry",
   "description": "Your to-dos, day by day, and lists for the rest.",
   "start_url": "/",
-  "shortcuts": [{ "name": "Quick capture", "url": "/capture" }],
+  "shortcuts": [
+    { "name": "Today", "url": "/today" },
+    { "name": "Focus", "url": "/focus" },
+    { "name": "Quick capture", "url": "/capture" }
+  ],
   "share_target": {
     "action": "/capture",
     "method": "POST",

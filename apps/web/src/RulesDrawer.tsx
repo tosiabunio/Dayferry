@@ -1,12 +1,14 @@
-import { msg, locale } from './i18n.ts';
-import type { CalendarDate, RecurrenceUnit, Rule } from '@dayferry/domain';
+import { msg } from './i18n.ts';
+import type { CalendarDate, Rule } from '@dayferry/domain';
 import { Plus, X } from 'lucide-react';
 import { IconButton } from './IconButton.tsx';
-import { ruleSummary } from './rules.ts';
+import { useState } from 'react';
+import { shortDate } from './days.ts';
+import { browseRules, ruleSummary } from './rules.ts';
 import { useModal } from './modal.ts';
 
 /**
- * The repeating to-dos, grouped by how often they repeat, each with what it does in words.
+ * The repeating to-dos, sorted by how often they repeat, each with what it does in words.
  * Choosing one opens it to change; a button at the top makes a new one.
  */
 export function RulesDrawer({
@@ -22,13 +24,10 @@ export function RulesDrawer({
   onEdit: (rule: Rule) => void;
   onClose: () => void;
 }) {
-  const GROUPS: [RecurrenceUnit, string][] = [
-    ['day', msg('Daily')],
-    ['week', msg('Weekly')],
-    ['month', msg('Monthly')],
-    ['year', msg('Yearly')],
-  ];
-
+  const [query, search] = useState('');
+  const [status, filter] = useState('all');
+  const [sort, order] = useState('frequency');
+  const results = browseRules(rules ?? [], today, query, status, sort);
   const dialog = useModal();
   return (
     <dialog
@@ -70,29 +69,49 @@ export function RulesDrawer({
               )}
             </p>
           )}
-          {GROUPS.map(([unit, title]) => {
-            const group = (rules ?? [])
-              .filter((r) => r.unit === unit)
-              .sort((a, b) => a.text.localeCompare(b.text, locale()));
-            if (group.length === 0) return null;
-            return (
-              <section key={unit} className="rules__group" aria-labelledby={`rules-${unit}`}>
-                <h3 id={`rules-${unit}`} className="rules__heading">
-                  {title}
-                </h3>
-                <ul className="rules__list">
-                  {group.map((rule) => (
-                    <li key={rule.id}>
-                      <button type="button" className="rules__item" onClick={() => onEdit(rule)}>
-                        <span className="rules__text">{rule.text}</span>
-                        <span className="rules__summary">{ruleSummary(rule, today)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
+          <div className="series-tools">
+            <input
+              type="search"
+              aria-label={msg('Search series')}
+              placeholder={msg('Search series')}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            <select
+              aria-label={msg('Series status')}
+              value={status}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="all">{msg('All series')}</option>
+              <option value="active">{msg('Active')}</option>
+              <option value="ended">{msg('Ended')}</option>
+            </select>
+            <select
+              aria-label={msg('Sort series by')}
+              value={sort}
+              onChange={(e) => order(e.target.value)}
+            >
+              <option value="frequency">{msg('Frequency')}</option>
+              <option value="title">{msg('Title')}</option>
+              <option value="next">{msg('Next occurrence')}</option>
+            </select>
+          </div>
+          {rules?.length && !results.length ? (
+            <p role="status">{msg('No matching series')}</p>
+          ) : null}
+          <ul className="rules__list">
+            {results.map(({ rule, next }) => (
+              <li key={rule.id}>
+                <button type="button" className="rules__item" onClick={() => onEdit(rule)}>
+                  <span className="rules__text">{rule.text}</span>
+                  <span className="rules__summary">
+                    {ruleSummary(rule, today)} ·{' '}
+                    {next ? msg('Next scheduled date {0}', shortDate(next)) : msg('Ended')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </dialog>

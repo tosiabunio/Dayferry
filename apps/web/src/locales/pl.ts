@@ -2,6 +2,28 @@ import { dateParts, weekday } from '@dayferry/domain';
 import type { english } from './en.ts';
 
 export const messages = {
+  'Moved to {0}': 'Przeniesiono na {0}',
+  'Search series': 'Szukaj serii',
+  'Series status': 'Stan serii',
+  'All series': 'Wszystkie serie',
+  Active: 'Aktywne',
+  Ended: 'Zakończone',
+  'Sort series by': 'Sortuj serie według',
+  Frequency: 'Częstotliwość',
+  Title: 'Tytuł',
+  'Next occurrence': 'Następne wystąpienie',
+  'Next scheduled date {0}': 'Kolejny termin {0}',
+  'No matching series': 'Brak pasujących serii',
+  'On this device': 'Na tym urządzeniu',
+  'Pull to add and drag onto dates': 'Przeciągnij w dół, aby dodać, lub upuść zadanie na datę',
+  'Show open tasks for today on the app icon':
+    'Pokaż liczbę otwartych zadań na dziś na ikonie aplikacji',
+  'Completion animation': 'Animacja ukończenia',
+  Checkmark: 'Haczyk',
+  'Paper boat': 'Papierowa łódka',
+  'Add at the top': 'Dodaj na początku',
+  'Release to add at the top': 'Puść, aby dodać na początku',
+  'Pull to add at the top': 'Przeciągnij, aby dodać na początku',
   'Quick capture': 'Szybkie dodawanie',
   'Task title': 'Tytuł zadania',
   'Add to': 'Dodaj do',

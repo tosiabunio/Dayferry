@@ -77,11 +77,12 @@ export interface DaysResponse {
 export type Place = { day: CalendarDate; listId?: never } | { listId: string; day?: never };
 
 /**
- * `POST /api/todos`, at the end of a day or a list. The client may choose the id, so it can
+ * `POST /api/todos`, at the end by default or first with atTop. The client may choose the id, so it can
  * show the to-do before the answer.
  */
 export type CreateTodoRequest = Place & {
   notes?: string;
+  atTop?: boolean;
   copyImagesFrom?: string;
   highlight?: Highlight | null;
   id?: string;

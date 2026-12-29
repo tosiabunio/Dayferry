@@ -1,3 +1,5 @@
+import { updateBadge, useDeviceOptions } from './DeviceOptions.ts';
+import { DateStrip } from './DateStrip.tsx';
 import { useDayInfo } from './useHolidays.ts';
 import { FocusBar } from './FocusBar.tsx';
 
@@ -5,6 +7,7 @@ import { msg, pack, unitName } from './i18n.ts';
 import {
   addDays,
   labelsOn,
+  rowKind,
   todayIn,
   type CalendarDate,
   type ColumnCount,
@@ -95,7 +98,16 @@ export function Board({
   onSignOut: () => void;
   onSessionEnded: () => void;
 }) {
-  const [store] = useState(() => new BoardStore({ onSessionEnded, userId: user.id }));
+  const [store] = useState(
+    () =>
+      new BoardStore({
+        onSessionEnded: () => {
+          updateBadge(0);
+          onSessionEnded();
+        },
+        userId: user.id,
+      }),
+  );
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const [signingOut, setSigningOut] = useState(false);
   const signOut = async () => {
@@ -110,6 +122,7 @@ export function Board({
         return;
       }
       await api.signOut();
+      updateBadge(0);
       store.forget();
       await forgetDevice();
       onSignOut();
@@ -125,6 +138,7 @@ export function Board({
   useEffect(() => {
     const signedOut = (e: StorageEvent) => {
       if (e.key === SESSION_KEY && !e.newValue) {
+        updateBadge(0);
         store.forget();
         onSignOut();
       }
@@ -134,12 +148,34 @@ export function Board({
   }, [store, onSignOut]);
   const width = useViewportWidth();
   const phone = width < PHONE_MAX_WIDTH;
-  const [focus, setFocus] = useState(() => sessionStorage.getItem('dayferry-focus') === '1');
+  const [options, changeOptions] = useDeviceOptions();
+  const [shortcut] = useState(() =>
+    location.pathname === '/' ? sessionStorage.getItem('dayferry-shortcut') : location.pathname,
+  );
+  const [todayOnly, setTodayOnly] = useState(shortcut === '/today');
+  const [focus, setFocus] = useState(
+    () =>
+      shortcut === '/focus' ||
+      (shortcut !== '/today' && sessionStorage.getItem('dayferry-focus') === '1'),
+  );
+  useEffect(() => {
+    sessionStorage.removeItem('dayferry-shortcut');
+    if (shortcut === '/today' || shortcut === '/focus') {
+      history.replaceState(null, '', '/');
+      sessionStorage.setItem('dayferry-focus', shortcut === '/focus' ? '1' : '0');
+    }
+  }, [shortcut]);
   const today = state.today ?? browserToday();
   const [linked, link] = useState(() => sessionStorage.getItem('dayferry-focus-task') ?? '');
-  const focusTasks = todosOnDay(state.todos, today).filter(
-    (t) => !t.done && !t.text.startsWith('# ') && t.text !== '---',
+  const focusTasks = useMemo(
+    () => todosOnDay(state.todos, today).filter((t) => !t.done && rowKind(t.text) === 'todo'),
+    [state.todos, today],
   );
+  const badgeCount = options.badge && state.loadedDays.has(today) ? focusTasks.length : 0;
+  useEffect(() => {
+    updateBadge(badgeCount);
+  }, [badgeCount]);
+
   const activeTask = focusTasks.some((t) => t.id === linked) ? linked : '';
   useEffect(() => {
     if (linked && state.todos.has(linked) && !activeTask) {
@@ -153,7 +189,7 @@ export function Board({
     sessionStorage.setItem('dayferry-focus', focus ? '0' : '1');
     setFocus(!focus);
   };
-  const columns = focus ? 1 : effectiveColumns(state.settings?.columns ?? 5, width);
+  const columns = focus || todayOnly ? 1 : effectiveColumns(state.settings?.columns ?? 5, width);
 
   // Where the board opens: today, or yesterday when chosen and today still shows beside it.
   const home = state.settings?.startOn === 'yesterday' && columns >= 3 ? addDays(today, -1) : today;
@@ -196,6 +232,9 @@ export function Board({
   const context = useMemo(
     () => ({
       bulletStyle: state.settings?.bulletStyle ?? 'plain',
+      gestures: phone && options.gestures,
+      animation: options.animation,
+      lastToday: focusTasks.length === 1 ? focusTasks[0]!.id : '',
       rules: rulesById,
       openDetails: setDetailsId,
       activeTask,
@@ -204,7 +243,17 @@ export function Board({
       showCompleted,
       offline: state.offline,
     }),
-    [activeTask, focus, rulesById, showCompleted, state.offline, state.settings?.bulletStyle],
+    [
+      activeTask,
+      phone,
+      options,
+      focusTasks,
+      focus,
+      rulesById,
+      showCompleted,
+      state.offline,
+      state.settings?.bulletStyle,
+    ],
   );
 
   // A to-do deleted while its details are open, here or elsewhere, closes them.
@@ -245,6 +294,9 @@ export function Board({
     void store.ensureDays(from, to);
   }, [store, start, columns]);
 
+  useEffect(() => {
+    store.watchBadge(options.badge ? state.today : null);
+  }, [store, options.badge, state.today]);
   // The look follows the settings: theme, text size, spacing, ruled lines and accent.
   const loadedSettings = state.settings;
   useEffect(() => {
@@ -523,13 +575,16 @@ export function Board({
               {!phone && settings && (
                 <Segmented
                   label={msg('Days shown')}
-                  value={settings.columns}
+                  value={todayOnly ? 1 : settings.columns}
                   options={COLUMN_CHOICES.map((n) => ({
                     value: n,
                     label: n + ' ' + unitName('day', n),
                     text: String(n),
                   }))}
-                  onChange={(n) => store.updateSettings({ columns: n })}
+                  onChange={(n) => {
+                    setTodayOnly(false);
+                    store.updateSettings({ columns: n });
+                  }}
                 />
               )}
               {(!phone || width >= 460) && (
@@ -631,6 +686,7 @@ export function Board({
             confirm={confirm}
           />
         )}
+        {!focus && phone && options.gestures && <DateStrip start={start} today={today} />}
         {!focus && phone && <BottomNav screen={screen} onChange={setScreen} />}
         {rulesOpen && (
           <RulesDrawer
@@ -790,6 +846,8 @@ export function Board({
         {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
         {prefsOpen && settings && (
           <PreferencesDrawer
+            options={options}
+            changeOptions={changeOptions}
             settings={settings}
             phone={phone}
             onChange={(patch) => store.updateSettings(patch)}

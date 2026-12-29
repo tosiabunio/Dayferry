@@ -41,6 +41,9 @@ interface Press {
   offsetX: number;
   offsetY: number;
   hold?: ReturnType<typeof setTimeout>;
+  // Opening the strip can put an unmoved finger inside the scroll band.
+  waitForInwardMove?: boolean;
+  lastMotion?: number;
 }
 
 /**
@@ -66,6 +69,7 @@ export class DragController {
 
   constructor(
     private readonly options: {
+      onDate: (id: string, day: string) => void;
       onDrop: (id: string, target: DropTarget) => void;
       /** The pointer has rested at a side of the days: move the board a day that way. */
       onEdge: (step: -1 | 1) => void;
@@ -151,6 +155,9 @@ export class DragController {
 
     press.row.dataset.lifted = '';
     document.body.classList.add('is-dragging');
+    const strip = document.querySelector('.date-strip');
+    if (strip && press.touch && press.y >= strip.getBoundingClientRect().top - SCROLL_BAND)
+      press.waitForInwardMove = true;
     if (press.touch && 'vibrate' in navigator) navigator.vibrate(10);
     this.frame = requestAnimationFrame(this.tick);
   }
@@ -158,6 +165,7 @@ export class DragController {
   private onMove = (e: PointerEvent): void => {
     const press = this.press;
     if (!press || e.pointerId !== press.pointerId) return;
+    if (this.active && press.waitForInwardMove) press.lastMotion = performance.now();
     press.x = e.clientX;
     press.y = e.clientY;
     if (this.active) return;
@@ -171,11 +179,25 @@ export class DragController {
     const press = this.press;
     if (!press || e.pointerId !== press.pointerId) return;
     const wasActive = this.active;
+    // The date strip can appear beneath a stationary finger near the bottom.
+    if (
+      wasActive &&
+      press.touch &&
+      Math.hypot(e.clientX - press.startX, e.clientY - press.startY) <= TOUCH_SLOP
+    ) {
+      this.cancel();
+      return;
+    }
+    const date = wasActive
+      ? document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-drop-day]')
+          ?.dataset.dropDay
+      : null;
     const drop = wasActive ? findTarget(e.clientX, e.clientY, press.id)?.target : null;
     this.finish();
     if (!wasActive) return;
     this.swallowClick();
-    if (drop) this.options.onDrop(press.id, drop);
+    if (date) this.options.onDate(press.id, date);
+    else if (drop) this.options.onDrop(press.id, drop);
   };
 
   private onKey = (e: KeyboardEvent): void => {
@@ -202,7 +224,13 @@ export class DragController {
     if (this.ghost)
       this.ghost.style.transform = `translate(${x - press.offsetX}px, ${y - press.offsetY}px)`;
 
-    const found = findTarget(x, y, press.id);
+    const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-day]');
+    const old = document.querySelector('[data-drop-day][data-over]');
+    if (old !== cell) {
+      old?.removeAttribute('data-over');
+      if (cell) cell.dataset.over = '';
+    }
+    const found = cell ? null : findTarget(x, y, press.id);
     if (this.indicator) {
       this.indicator.hidden = !found;
       if (found) {
@@ -210,7 +238,16 @@ export class DragController {
         this.indicator.style.width = `${found.width}px`;
       }
     }
-    if (found) autoScroll(found.column, x, y);
+    if (press.waitForInwardMove) {
+      const strip = document.querySelector('.date-strip');
+      if (
+        !strip ||
+        y < strip.getBoundingClientRect().top - SCROLL_BAND ||
+        (press.lastMotion && performance.now() - press.lastMotion > 220)
+      )
+        press.waitForInwardMove = false;
+    }
+    if (found && !press.waitForInwardMove) autoScroll(found.column, x, y);
     this.followEdge(x, y);
     this.followSwitch(x, y);
     this.frame = requestAnimationFrame(this.tick);
@@ -222,8 +259,9 @@ export class DragController {
       this.edge = null;
       return;
     }
-    const rect = board.getBoundingClientRect();
-    const over = y >= rect.top && y <= rect.bottom;
+    const strip = document.elementFromPoint(x, y)?.closest('.date-strip');
+    const rect = (strip ?? board).getBoundingClientRect();
+    const over = !!strip || (y >= rect.top && y <= rect.bottom);
     const step = !over ? null : x < rect.left + EDGE ? -1 : x > rect.right - EDGE ? 1 : null;
     board.dataset.edge = step === -1 ? 'start' : step === 1 ? 'end' : '';
     const now = performance.now();
@@ -261,6 +299,7 @@ export class DragController {
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('blur', this.cancel);
+    document.querySelector('[data-drop-day][data-over]')?.removeAttribute('data-over');
     this.ghost?.remove();
     this.indicator?.remove();
     document.body.classList.remove('is-grabbing', 'is-dragging');

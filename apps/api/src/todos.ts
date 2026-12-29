@@ -139,6 +139,7 @@ function placesIn(db: Db, place: TodoPlace, except = ''): Placed[] {
 export function createTodo(
   db: Db,
   input: TodoPlace & {
+    atTop?: boolean | undefined;
     highlight?: Highlight | null | undefined;
     id?: string | undefined;
     notes?: string | undefined;
@@ -175,14 +176,23 @@ export function createTodo(
       let before: string | null = null;
       let after: string | null = null;
       for (const row of rows) {
-        if (!row.rolled_from || row.rolled_from > rolledFrom) {
+        if (
+          !row.rolled_from ||
+          row.rolled_from > rolledFrom ||
+          (input.atTop && row.rolled_from === rolledFrom)
+        ) {
           after = row.position;
           break;
         }
         before = row.position;
       }
       position = positionBetween(before === after ? null : before, after);
-    } else position = positionAfter(placesIn(db, input).at(-1)?.position ?? null);
+    } else {
+      const rows = placesIn(db, input);
+      position = input.atTop
+        ? positionBetween(null, rows[0]?.position ?? null)
+        : positionAfter(rows.at(-1)?.position ?? null);
+    }
     db.prepare(
       `INSERT INTO todos (id, text, day, list_id, position, created_at, updated_at, edited_at, rolled_from, highlight,notes)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)`,

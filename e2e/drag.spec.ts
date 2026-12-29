@@ -233,6 +233,43 @@ test.describe('by touch', () => {
     };
   }
 
+  test('pull down adds first, a date drop can be undone', async ({ page }, info) => {
+    const label = unique('Top', info);
+    await addTodo(page, today(page), unique('Existing row', info));
+    const body = today(page).locator('.day__body');
+    await body.evaluate((el) => (el.scrollTop = 0));
+    const box = (await body.boundingBox())!;
+    // Start beside the checkmark, clear of links in other tests' long titles.
+    const from = { x: box.x + 40, y: box.y + 15 };
+    const finger = await touch(page);
+    await finger.drag(from, { ...from, y: from.y + 110 }, 0);
+    const field = page.getByRole('textbox', { name: 'Add at the top' });
+    await expect(field).toBeFocused();
+    const saved = answered(page, 'POST', /^\/api\/todos$/);
+    await field.fill(label);
+    await field.press('Enter');
+    await saved;
+    await page.reload();
+    const first = today(page).locator('li.todo').first();
+    await expect(first).toContainText(label);
+    const cdp = await page.context().newCDPSession(page);
+    const point = await centre(first.locator('.todo__edit'));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    const strip = page.locator('.date-strip');
+    await expect(strip).toBeVisible();
+    const stripBox = (await strip.boundingBox())!;
+    const dayBox = (await body.boundingBox())!;
+    expect(dayBox.y + dayBox.height).toBeLessThanOrEqual(stripBox.y + 1);
+    const target = await centre(strip.locator('[data-drop-day]').nth(4));
+    const moved = answered(page, 'POST', /\/move$/);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [target] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await moved;
+    await expect(today(page)).not.toContainText(label);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(first).toContainText(label);
+  });
+
   test('dragging a checklist handle reorders items without moving its task', async ({
     page,
   }, info) => {
@@ -251,6 +288,18 @@ test.describe('by touch', () => {
   });
 
   test('a to-do held for a moment can be dragged to a new place', async ({ page }, info) => {
+    // Ensure the last two rows sit at the scroll edge even in an isolated run.
+    if ((await today(page).locator('li.todo').count()) < 22) {
+      const day = await todayDay(page);
+      for (let i = 0; i < 22; i++) {
+        const response = await page.request.post('/api/todos', {
+          data: { day, text: unique('Scroll ' + i, info) },
+        });
+        expect(response.ok()).toBe(true);
+      }
+      await page.reload();
+      await expect(today(page).locator('li.todo').nth(21)).toBeAttached();
+    }
     const a = unique('Touch A', info);
     const b = unique('Touch B', info);
     const rowA = await addTodo(page, today(page), a);

@@ -264,3 +264,23 @@ test('offline item rename cannot overwrite a newer checklist from another device
   await expect(row.getByText('Remote')).toBeVisible();
   await expect.poll(async () => (await onServer(page)).get(title)?.notes).toBe('- [ ] Remote');
 });
+
+test('Alt+Enter keeps a new task first across offline reload and sync', async ({
+  page,
+  context,
+}, info) => {
+  await addTodo(page, today(page), unique('Existing', info));
+  const text = unique('Offline first', info);
+  await context.setOffline(true);
+  const input = today(page).getByPlaceholder('Add a to-do');
+  await input.fill(text);
+  await input.press('Alt+Enter');
+  await expect(banner(page)).toContainText('1 change waits');
+  await page.goto('/today');
+  await expect(today(page).locator('li.todo').first()).toContainText(text);
+  const saved = answered(page, 'POST', /^\/api\/todos$/);
+  await context.setOffline(false);
+  await saved;
+  await expect(banner(page)).toHaveCount(0);
+  expect([...(await onServer(page)).keys()][0]).toBe(text);
+});

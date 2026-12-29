@@ -1,3 +1,4 @@
+import { celebrate } from './DeviceOptions.ts';
 import { RowChecklist } from './RowChecklist.tsx';
 import { formatShortcut } from './FormatBar.tsx';
 import { msg, pack } from './i18n.ts';
@@ -69,7 +70,8 @@ export function TodoRow({
   const [draft, setDraft] = useState(todo.text);
   const field = useRef<HTMLTextAreaElement>(null);
   const cancelled = useRef(false);
-  const { rules, openDetails, bulletStyle, openRule, activeTask, focus } = useContext(BoardContext);
+  const { animation, lastToday, rules, openDetails, bulletStyle, openRule, activeTask, focus } =
+    useContext(BoardContext);
   const rule = todo.ruleId ? rules.get(todo.ruleId) : undefined;
   const kind = rowKind(todo.text);
   const bullet =
@@ -155,7 +157,10 @@ export function TodoRow({
           className="todo__check"
           aria-pressed={todo.done}
           aria-label={todo.done ? msg('Mark “{0}” not done', name) : msg('Mark “{0}” done', name)}
-          onClick={onToggle}
+          onClick={(e) => {
+            if (!todo.done) celebrate(animation, lastToday === todo.id, e.currentTarget);
+            onToggle();
+          }}
         >
           <span className="todo__circle">{todo.done && <Check size={11} strokeWidth={3} />}</span>
         </button>

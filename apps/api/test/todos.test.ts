@@ -489,3 +489,20 @@ describe('trash', () => {
     expect(t.db.prepare('select id from todos where id=?').get(id)).toEqual({ id });
   });
 });
+
+it('prepends atomically and replaying the same creation keeps its position', async () => {
+  const day = '2026-12-08';
+  await add(day, 'Existing');
+  const body = { id: randomUUID(), text: 'First', day, atTop: true };
+  for (const data of [body, { ...body, id: randomUUID(), text: 'New first' }]) {
+    const res = await call('POST', '/api/todos', data);
+    expect(res.statusCode).toBe(201);
+  }
+  expect((await call('POST', '/api/todos', body)).statusCode).toBe(200);
+  expect((await days(day, day)).todos.map((t: Todo) => t.text)).toEqual([
+    'New first',
+    'First',
+    'Existing',
+  ]);
+  expect((await call('POST', '/api/todos', { ...body, atTop: 'true' })).statusCode).toBe(400);
+});

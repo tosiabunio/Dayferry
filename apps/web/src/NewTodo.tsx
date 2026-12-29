@@ -2,7 +2,7 @@ import { useConfirm } from './Confirm.tsx';
 import { formatShortcut } from './FormatBar.tsx';
 import { msg, pack } from './i18n.ts';
 import { TODO_TEXT_MAX, parseRepeatText } from '@dayferry/domain';
-import { useState, type Ref } from 'react';
+import { useRef, useState, type Ref } from 'react';
 
 /**
  * The empty line at the foot of a day. Enter adds the to-do and leaves the line ready for the
@@ -12,22 +12,26 @@ export function NewTodo({
   day,
   label,
   onAdd,
+  onFinish,
   onBatch,
   ref,
 }: {
   day: string | undefined;
   label: string;
+  onFinish?: () => void;
   onBatch: (rows: string[]) => void;
-  onAdd: (text: string) => void;
+  onAdd: (text: string, atTop: boolean) => void;
   ref?: Ref<HTMLInputElement>;
 }) {
   const [text, setText] = useState('');
 
+  const pasting = useRef(false);
   const [dialog, confirm] = useConfirm();
   const repeat = day ? parseRepeatText(text) : null;
-  const add = () => {
-    if (text.trim()) onAdd(text);
+  const add = (atTop = false) => {
+    if (text.trim()) onAdd(text, atTop);
     setText('');
+    onFinish?.();
   };
 
   return (
@@ -37,7 +41,23 @@ export function NewTodo({
       <div className="todo todo--new">
         <span className="todo__gutter" aria-hidden="true" />
         <input
+          autoFocus={!!onFinish}
           ref={ref}
+          aria-keyshortcuts="Alt+Enter"
+          onFocus={(e) => {
+            const input = e.currentTarget;
+            if (input.closest('.board--phone')) {
+              const reveal = () => {
+                if (document.activeElement === input) input.scrollIntoView({ block: 'nearest' });
+              };
+              window.visualViewport?.addEventListener('resize', reveal, { once: true });
+              input.addEventListener(
+                'blur',
+                () => window.visualViewport?.removeEventListener('resize', reveal),
+                { once: true },
+              );
+            }
+          }}
           className="todo__input"
           value={text}
           aria-label={label}
@@ -57,6 +77,7 @@ export function NewTodo({
               window.alert(msg('Paste up to 100 lines, each up to 1000 characters.'));
               return;
             }
+            pasting.current = true;
             if (
               await confirm(
                 msg('Create {0} separate tasks without repeating schedules?', rows.length),
@@ -64,19 +85,27 @@ export function NewTodo({
               )
             )
               onBatch(rows);
+            pasting.current = false;
+            onFinish?.();
           }}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (formatShortcut(e, setText)) return;
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
               e.preventDefault();
-              add();
+              add(e.altKey);
             } else if (e.key === 'Escape') {
+              e.currentTarget.value = '';
               setText('');
               e.currentTarget.blur();
             }
           }}
-          onBlur={add}
+          onBlur={(e) => {
+            if (!pasting.current) {
+              if (e.currentTarget.value) add();
+              else onFinish?.();
+            }
+          }}
         />
       </div>
       {day && repeat && (

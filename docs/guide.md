@@ -8,6 +8,30 @@ Press **Q** on the board or go to **Account → Quick capture**. See the
 [integrations guide](integrations.md) for email, calendar subscriptions,
 regional holidays and sharing text from another app.
 
+## Quick access and mobile gestures
+
+Open `/today` to start with one day without changing your usual column count.
+Open `/focus` to start in Focus mode. Installed apps can offer these launch
+shortcuts alongside `/capture`. On Android, try holding the installed app icon.
+On iOS, create a shortcut that opens your Dayferry URL with the desired path
+and add it to the Home Screen. You can also bookmark the URLs in a browser.
+
+On a phone, pull down at the top of a day or list and release when prompted.
+Type a task and press Enter to put it first. On a keyboard, type in the usual
+input and press **Alt + Enter** to put the task first. Repeating schedules
+still follow the series rules. Hold a task until the date strip appears,
+then drag it onto a date. Pause at either edge to reveal more dates.
+Choose **Undo** to reverse the move. You can still use **Move to date**
+in task details.
+
+Under **Preferences → On this device**, you can turn off the new gestures.
+The following options are off by default.
+
+- On supported devices, show the number of open tasks for today on the app
+  icon. The count updates while Dayferry runs. Headings and dividers do not count.
+- Choose a checkmark when completing a task or a paper boat when finishing
+  today's last open task. Reduced motion disables both animations.
+
 ## Focus mode
 
 Use **F** outside a text field, the focus icon on the toolbar, or **Account → Focus mode**
@@ -35,6 +59,11 @@ notifications are opt-in. The browser may delay alerts until the page wakes up
 or require a new interaction to play sound after reloading.
 
 ## Repeating tasks
+
+Press **R** to search series titles, filter active or ended series and sort by
+frequency, title or next scheduled date. The date comes from the schedule,
+including today. Moving, skipping or completing one task does not change it.
+Frequency compares average intervals, accounting for multiple weekdays.
 
 In a day column, try `Read every weekday`, `Run every Monday, Wednesday and Friday`
 or `Water plants every 3 days`. English and Polish schedules work in either interface language.

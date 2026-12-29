@@ -18,6 +18,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         [['G'], msg('Go to date')],
         [['T'], msg('Back to today')],
         [['N'], msg('Add a to-do to today')],
+        [['Alt Enter'], msg('Add at the top')],
         [['/', `${MOD} K`], msg('Search')],
         [[`${MOD} Z`], msg('Undo edit, completion, move or deletion')],
         [['L'], msg('Show or hide the lists')],

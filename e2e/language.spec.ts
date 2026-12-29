@@ -24,6 +24,7 @@ test('Polish onboarding and persistent language changes keep the same board', as
   await page.getByRole('button', { name: 'Konto' }).click();
   await page.getByRole('menuitem', { name: 'Ustawienia' }).click();
   const dialog = page.getByRole('dialog', { name: 'Ustawienia' });
+  await expect(dialog.getByRole('radio', { name: 'Papierowa łódka' })).toBeVisible();
   await dialog.getByLabel('Język').selectOption('en');
   await expect(other.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('dialog', { name: 'Preferences' })).toBeVisible();
@@ -45,6 +46,13 @@ test('Polish works offline after a reload and fits a 320px touch screen', async 
   expect(await page.locator('.topbar').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
+  await page.keyboard.press('r');
+  await expect(page.getByRole('searchbox', { name: 'Szukaj serii' })).toBeVisible();
+  await page.getByLabel('Sortuj serie według').selectOption('next');
+  expect(
+    await page.locator('.series-tools').evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   try {
     await context.setOffline(true);

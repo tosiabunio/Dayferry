@@ -2,7 +2,7 @@
 
 **A self-hosted planner for one person, across all your devices.**
 
-[What’s new in 1.4](#new-in-14) · [Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md)
+[What’s new in 1.5](#new-in-15) · [Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md)
 
 Each day gets a column. Drag a task to Friday, or leave it on today's list.
 If you don't finish it, Dayferry carries it forward automatically.
@@ -32,6 +32,52 @@ Keep development sign-in on your own machine.
 **Running on a server?** Follow the [self-hosting guide](docs/deployment.md) to set up
 Docker Compose with automatic HTTPS or use your own container host. Both options
 use persistent storage and limit Google sign-in to your email address.
+
+## New in 1.5
+
+### Put a task first or move it to another day
+
+On your phone, pull down from the top of a day or list. Release when prompted,
+type the task and press **Enter** to put it first. With a keyboard, type in the
+usual **Add a to-do** field and press **Alt + Enter**.
+
+To move *Return library books* from Tuesday to Thursday, hold the task until
+the date strip appears, then drop it on **Thu 31**. Hold near either edge to
+see more dates. Choose **Undo** to put the task back.
+
+| Pull to add | Drag to Thursday | Find a series |
+| :---: | :---: | :---: |
+| ![Tuesday’s task list with the Release to add at the top prompt above Winter issue](docs/screenshots/pull-to-add.png) | ![Return library books held over Thursday the 31st on the date strip](docs/screenshots/drag-to-date.png) | ![Five active series matching sketch, sorted by next occurrence](docs/screenshots/series-browser.png) |
+
+### Find your next recurring task
+
+Press **R** or open **Repeating to-dos**. Search titles, filter by **Active**
+or **Ended**, and sort by frequency, title or next occurrence. Each active
+series shows its next scheduled date. Moving or skipping one task leaves
+the schedule intact.
+
+### Open Dayferry where you need it
+
+Bookmark `/today` to open a single day without changing your usual layout,
+or `/focus` to open Focus mode. On supported devices, the installed
+app offers both shortcuts alongside `/capture`.
+
+Under **Account → Preferences → On this device**, you can turn off the new
+gestures or show today's open task count on the app icon where supported.
+The count updates while Dayferry runs.
+
+<details>
+<summary>See the device settings and the paper boat animation</summary>
+
+Choose **Checkmark** for a small animation each time you finish a task, or
+**Paper boat** to watch a boat sail across the screen when you finish the last
+task of the day. Animations are off by default and respect reduced motion.
+
+| Preferences on this phone | Today's last task is done |
+| :---: | :---: |
+| ![Device settings with gestures and the app icon count enabled, and Paper boat selected](docs/screenshots/device.png) | ![An orange paper boat sailing below Tuesday’s completed tasks](docs/screenshots/paper-boat.png) |
+
+</details>
 
 ## New in 1.4
 

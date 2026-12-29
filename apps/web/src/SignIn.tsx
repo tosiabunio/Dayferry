@@ -28,7 +28,14 @@ export function SignIn({
           </p>
         )}
         {options.google && (
-          <a className="button button--primary" href="/api/auth/google/start">
+          <a
+            className="button button--primary"
+            href="/api/auth/google/start"
+            onClick={() => {
+              if (['/focus', '/today'].includes(location.pathname))
+                sessionStorage.setItem('dayferry-shortcut', location.pathname);
+            }}
+          >
             {msg('Sign in with Google')}
           </a>
         )}

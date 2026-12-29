@@ -3,6 +3,9 @@ import { createContext } from 'react';
 
 /** What any row on the board may need from the board itself. */
 export interface BoardContextValue {
+  gestures: boolean;
+  animation: string;
+  lastToday: string;
   activeTask: string;
   focus: boolean;
   openRule: (rule: Rule, task: Todo) => void;
@@ -18,6 +21,9 @@ export interface BoardContextValue {
 }
 
 export const BoardContext = createContext<BoardContextValue>({
+  gestures: false,
+  animation: 'off',
+  lastToday: '',
   activeTask: '',
   focus: false,
   openRule: () => {},

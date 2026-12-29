@@ -1,3 +1,4 @@
+import { badgeSupported, type DeviceOptions } from './DeviceOptions.ts';
 import { LanguagePicker } from './LanguagePicker.tsx';
 import { useHolidays } from './useHolidays.ts';
 import { msg, locale, unitName } from './i18n.ts';
@@ -22,11 +23,15 @@ function timezones(current: string): string[] {
  * and shown as it is made.
  */
 export function PreferencesDrawer({
+  options,
+  changeOptions,
   settings,
   phone,
   onChange,
   onClose,
 }: {
+  options: DeviceOptions;
+  changeOptions: (patch: Partial<DeviceOptions>) => void;
   settings: Settings;
   phone: boolean;
   onChange: (patch: SettingsPatch) => void;
@@ -223,6 +228,35 @@ export function PreferencesDrawer({
             />
           </Group>
 
+          <Group title={msg('On this device')}>
+            {phone && (
+              <Switch
+                label={msg('Pull to add and drag onto dates')}
+                checked={options.gestures}
+                onChange={(gestures) => changeOptions({ gestures })}
+              />
+            )}
+            {badgeSupported() && (
+              <Switch
+                label={msg('Show open tasks for today on the app icon')}
+                checked={options.badge}
+                onChange={(badge) => changeOptions({ badge })}
+              />
+            )}
+            <Row label={msg('Completion animation')} stacked>
+              <Segmented
+                wide
+                label={msg('Completion animation')}
+                value={options.animation}
+                options={[
+                  { value: 'off', label: msg('Off') },
+                  { value: 'check', label: msg('Checkmark') },
+                  { value: 'boat', label: msg('Paper boat') },
+                ]}
+                onChange={(animation) => changeOptions({ animation })}
+              />
+            </Row>
+          </Group>
           <Group title={msg('Checklist')}>
             <Switch
               label={msg('Remember expanded checklists on this device')}

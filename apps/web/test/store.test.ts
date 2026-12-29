@@ -437,3 +437,33 @@ it('indexes each board revision once and isolates day and list results', () => {
   updated.delete('a');
   expect(todosOnDay(updated, DAY).map((t) => t.id)).toEqual(['b']);
 });
+
+it('refreshes the badge day outside the visible range only while enabled', async () => {
+  const later = '2027-01-15';
+  const load = store.ensureDays(later, later);
+  requests.shift()!.answer({ today: DAY, from: later, to: later, todos: [] });
+  await load;
+  store.watchBadge(DAY);
+  const refresh = store.catchUp();
+  const expected = requests.find((r) => r.url.includes('from=' + DAY));
+  expect(expected).toBeDefined();
+  for (const request of requests)
+    request.answer(
+      request === expected
+        ? days([])
+        : request.url === '/api/settings'
+          ? {}
+          : { today: DAY, from: later, to: later, todos: [] },
+    );
+  await refresh;
+  expect(order(store)).toEqual([]);
+  requests.length = 0;
+  store.watchBadge(null);
+  const next = store.catchUp();
+  expect(requests.some((r) => r.url.includes('from=' + DAY))).toBe(false);
+  for (const request of requests)
+    request.answer(
+      request.url === '/api/settings' ? {} : { today: DAY, from: later, to: later, todos: [] },
+    );
+  await next;
+});

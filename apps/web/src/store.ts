@@ -17,6 +17,7 @@ import {
   LIST_NAME_MAX,
   placeAfter,
   positionAfter,
+  positionBetween,
   parseRepeatText,
   nextOccurrences,
   todayIn,
@@ -414,6 +415,15 @@ export class BoardStore {
     if (!this.rulesFresh) await this.loadRules();
   }
 
+  private badgeDay: CalendarDate | null = null;
+  watchBadge(day: CalendarDate | null) {
+    this.badgeDay = day;
+    if (day && !this.inWindow(day)) void this.loadForDetails(day);
+  }
+  private inWindow(day: CalendarDate) {
+    return this.window && day >= this.window.from && day <= this.window.to;
+  }
+
   async loadForDetails(day: CalendarDate): Promise<void> {
     if (!this.freshDays.has(day)) await this.loadDays(day, day);
   }
@@ -479,6 +489,8 @@ export class BoardStore {
   async refresh(): Promise<void> {
     const tasks: Promise<void>[] = [];
     if (this.window) tasks.push(this.loadDays(this.window.from, this.window.to));
+    if (this.badgeDay && !this.inWindow(this.badgeDay))
+      tasks.push(this.loadForDetails(this.badgeDay));
     if (this.listsWanted) tasks.push(this.loadLists());
     if (this.rulesWanted) tasks.push(this.loadRules());
     await Promise.all(tasks);
@@ -501,7 +513,7 @@ export class BoardStore {
         this.loading.delete(key);
     }
     const shown =
-      change.days.some((day) => this.window && day >= this.window.from && day <= this.window.to) ||
+      change.days.some((day) => this.inWindow(day) || day === this.badgeDay) ||
       (change.lists && this.listsWanted) ||
       (change.rules && this.rulesWanted);
     if (!shown || this.refreshTimer) return;
@@ -581,7 +593,12 @@ export class BoardStore {
     );
   }
   /** Bulk paste and duplicates keep literal titles, even those ending in a schedule. */
-  create(place: Place, rawText: string, literal?: { source?: Todo; notes?: string }): void {
+  create(
+    place: Place,
+    rawText: string,
+    literal?: { source?: Todo; notes?: string },
+    atTop = false,
+  ): void {
     const source = literal?.source;
     let text = normalizeText(rawText);
     if (!text) return;
@@ -604,7 +621,7 @@ export class BoardStore {
     }
     const id = newId();
     const at = new Date().toISOString();
-    const last = todosIn(this.state.todos, place).at(-1)?.position ?? null;
+    const siblings = todosIn(this.state.todos, place);
     this.putTodo({
       id,
       text,
@@ -614,7 +631,9 @@ export class BoardStore {
       doneAt: null,
       day: place.day ?? null,
       listId: place.listId ?? null,
-      position: positionAfter(last),
+      position: atTop
+        ? positionBetween(null, siblings[0]?.position ?? null)
+        : positionAfter(siblings.at(-1)?.position ?? null),
       ruleId: null,
       occurrence: null,
       createdAt: at,
@@ -625,6 +644,7 @@ export class BoardStore {
       id,
       changes.createTodo({
         ...place,
+        ...(atTop ? { atTop } : {}),
         id,
         text,
         ...(literal?.notes ? { notes: literal.notes } : {}),
@@ -805,11 +825,17 @@ export class BoardStore {
       this.toast({ kind: 'info', message: msg('Already on tomorrow’s list.') });
       return;
     }
+    this.moveToDate(id, day, msg('Moved to tomorrow'));
+  }
+
+  moveToDate(id: string, day: CalendarDate, message = msg('Moved to {0}', day)): void {
+    const current = this.state.todos.get(id);
+    if (!current || current.day === day) return;
     this.move(id, { day }, null);
     const entry = this.history.at(-1);
     this.toast({
       kind: 'info',
-      message: msg('Moved to tomorrow'),
+      message,
       action: {
         label: msg('Undo'),
         run: () => {

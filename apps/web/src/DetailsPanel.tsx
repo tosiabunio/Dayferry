@@ -1,3 +1,6 @@
+import { useContext } from 'react';
+import { BoardContext } from './context.ts';
+import { celebrate } from './DeviceOptions.ts';
 import { request } from './api.ts';
 import { NoteImages } from './NoteImages.tsx';
 import { FormatBar, formatShortcut } from './FormatBar.tsx';
@@ -113,6 +116,7 @@ export function DetailsPanel({
   const [title, setTitle] = useState(todo.text);
   const [notes, setNotes] = useState(todo.notes);
   const [mode, setMode] = useState<'write' | 'preview'>(todo.notes ? 'preview' : 'write');
+  const { animation, lastToday } = useContext(BoardContext);
   const titleRef = useGrow(title);
   const notesRef = useGrow(mode === 'write' ? notes : '');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -226,7 +230,10 @@ export function DetailsPanel({
                 aria-pressed={todo.done}
                 aria-label={todo.done ? msg('Done; mark not done') : msg('Mark done')}
                 title={todo.done ? msg('Mark not done') : msg('Mark done')}
-                onClick={() => store.update(todo.id, { done: !todo.done })}
+                onClick={(e) => {
+                  if (!todo.done) celebrate(animation, lastToday === todo.id, e.currentTarget);
+                  store.update(todo.id, { done: !todo.done });
+                }}
               >
                 <span className="todo__circle">
                   {todo.done && <Check size={11} strokeWidth={3} />}

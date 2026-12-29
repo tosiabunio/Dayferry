@@ -182,3 +182,16 @@ test('converts an existing task, previews dates and edits one instance', async (
   await page.reload();
   await expect(rowOn(today(page), title + ' once')).toHaveAttribute('data-highlight', 'orange');
 });
+
+test('series browser combines search, status and next scheduled date', async ({ page }, info) => {
+  const title = unique('Routine', info);
+  await addRule(page, title);
+  const panel = drawer(page);
+  await panel.getByRole('searchbox').fill(title.toUpperCase());
+  await panel.getByLabel('Sort series by').selectOption('next');
+  await expect(ruleButton(page, title)).toContainText('Next scheduled date');
+  await panel.getByLabel('Series status').selectOption('ended');
+  await expect(panel.getByText('No matching series')).toBeVisible();
+  await panel.getByLabel('Series status').selectOption('active');
+  await deleteRule(page, title);
+});

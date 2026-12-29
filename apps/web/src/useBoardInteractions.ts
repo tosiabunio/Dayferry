@@ -37,6 +37,7 @@ export function useBoardDrag(
   const [drag] = useState(
     () =>
       new DragController({
+        onDate: (id, day) => store.moveToDate(id, day),
         onDrop: (id, target) => store.move(id, target.place, target.afterId),
         onEdge: (step) => shift.current(step),
         onSwitch: (to) => {

@@ -44,6 +44,7 @@ const createBody = z
     id: z.uuid().optional(),
     ...place,
     notes: z.string().max(50000).optional(),
+    atTop: z.boolean().optional(),
     copyImagesFrom: uuid.optional(),
     highlight,
     text: todoText,
@@ -117,6 +118,7 @@ export function registerTodoRoutes(app: FastifyInstance): void {
         {
           ...toPlace(body),
           id: body.id,
+          atTop: body.atTop,
           text: body.text,
           notes: body.notes,
           highlight: body.highlight,
