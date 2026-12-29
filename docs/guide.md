@@ -2,6 +2,12 @@
 
 [Dayferry overview](../README.md) · [Self-hosting](deployment.md)
 
+## Integrations
+
+Press **Q** on the board or go to **Account → Quick capture**. See the
+[integrations guide](integrations.md) for email, calendar subscriptions,
+regional holidays and sharing text from another app.
+
 ## Focus mode
 
 Use **F** outside a text field, the focus icon on the toolbar, or **Account → Focus mode**
@@ -166,7 +172,7 @@ CSV excludes deleted records and recurrence rules. Use JSON for reimport.
 Choose a Dayferry JSON export (up to 16 MiB), then **Preview import**.
 The [importer](../apps/api/src/import.ts) accepts the current schema and older
 exports with schema versions `0004_rollover_origin`, `0005_agent_access`,
-`0006_repeating_tasks`, `0007_calendar`, `0008_highlights` or `0009_images`. Tasks from older versions without highlight data start with no highlight.
+`0006_repeating_tasks`, `0007_calendar`, `0008_highlights`, `0009_images` or `0010_routines_and_shares`. Tasks from older versions without highlight data start with no highlight.
 
 Check the counts before choosing **Confirm import**. Dayferry adds all eligible
 missing records. It skips IDs and recurring occurrences still present on the server,

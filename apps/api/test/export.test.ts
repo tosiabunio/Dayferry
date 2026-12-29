@@ -429,3 +429,19 @@ it('preserves reset preferences on restore and accepts 1.2 backups without them'
   expect((await apply(file, plan.json().confirmation)).statusCode).toBe(200);
   expect((await exported()).rules[0]?.resetChecks).toBe(true);
 });
+
+it('accepts 1.3 backups and preserves the Polish calendar preference without enabling new services', async () => {
+  const file = await backup();
+  file.schemaVersion = '0010_routines_and_shares';
+  Reflect.deleteProperty(file.settings, 'calendars');
+  file.settings.polishHolidays = false;
+  const plan = await preview(file, true);
+  expect(plan.statusCode).toBe(200);
+  expect((await apply(file, plan.json().confirmation, true)).statusCode).toBe(200);
+  expect((await exported()).settings).toMatchObject({ calendars: [], polishHolidays: false });
+  expect((await call('GET', '/api/integrations')).json()).toMatchObject({
+    agenda: { enabled: false },
+    mailbox: null,
+    subscribed: false,
+  });
+});

@@ -27,6 +27,7 @@ describe('settings', () => {
       showCompleted: true,
       ruledLines: true,
       polishHolidays: true,
+      calendars: [],
       swipeTasks: false,
       bulletStyle: 'plain',
       dayLabels: {},

@@ -1,3 +1,4 @@
+import { calendarCodes } from '@dayferry/domain/holidays';
 import {
   CHANGED_AT_HEADER,
   DAYS_RANGE_MAX,
@@ -42,6 +43,11 @@ export const settingsFields = z.strictObject({
   showCompleted: z.boolean().optional(),
   ruledLines: z.boolean().optional(),
   polishHolidays: z.boolean().optional(),
+  calendars: z
+    .array(z.enum(calendarCodes))
+    .max(5)
+    .refine((a) => new Set(a.map((c) => c.split('.')[0])).size === a.length)
+    .optional(),
   swipeTasks: z.boolean().optional(),
   bulletStyle: z.enum(['plain', 'circle', 'square', 'indent']).optional(),
   dayLabels: z.record(z.uuid(), dayLabel).optional(),

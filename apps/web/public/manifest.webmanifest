@@ -4,6 +4,13 @@
   "short_name": "Dayferry",
   "description": "Your to-dos, day by day, and lists for the rest.",
   "start_url": "/",
+  "shortcuts": [{ "name": "Quick capture", "url": "/capture" }],
+  "share_target": {
+    "action": "/capture",
+    "method": "POST",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
   "scope": "/",
   "display": "standalone",
   "background_color": "#151413",

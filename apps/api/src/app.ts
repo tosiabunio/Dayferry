@@ -1,3 +1,4 @@
+import { registerIntegrations } from './integrations.ts';
 import { registerShares } from './shares.ts';
 import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
@@ -76,7 +77,14 @@ function securityHeaders(https: boolean): Record<string, string> {
 
 export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: ctx.config.appEnv !== 'test',
+    logger: ctx.config.appEnv !== 'test' && {
+      serializers: {
+        req: (req: { method: string; routeOptions?: { url?: string | undefined } }) => ({
+          method: req.method,
+          url: req.routeOptions?.url ?? 'unknown',
+        }),
+      },
+    },
     // Traefik is in front and sets X-Forwarded-For itself.
     trustProxy: true,
   });
@@ -153,6 +161,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   registerImages(app);
   registerListRoutes(app);
   registerShares(app);
+  registerIntegrations(app);
   registerRuleRoutes(app);
   registerSearchRoutes(app);
   registerSettingsRoutes(app);

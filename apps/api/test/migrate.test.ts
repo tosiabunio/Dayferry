@@ -113,6 +113,7 @@ it('upgrades a populated phase 11 database without changing tasks or issuing tok
       '0008_highlights',
       '0009_images',
       '0010_routines_and_shares',
+      '0011_integrations',
     ]);
     expect(db.prepare('SELECT * FROM recurring_rules').get()).toMatchObject({
       text: 'Read',
@@ -126,6 +127,47 @@ it('upgrades a populated phase 11 database without changing tasks or issuing tok
     );
     expect(db.prepare('SELECT * FROM agent_tokens').all()).toEqual([]);
     expect(db.prepare('SELECT * FROM agent_history').all()).toEqual([]);
+    expect(db.pragma('foreign_key_check')).toEqual([]);
+  } finally {
+    db.close();
+  }
+});
+
+it('migrates 1.3 with existing calendar settings, tasks and recurring checklist state intact', () => {
+  const db = openDatabase(':memory:');
+  try {
+    db.exec(
+      'CREATE TABLE schema_migrations(version TEXT PRIMARY KEY, applied_at TEXT NOT NULL) STRICT',
+    );
+    const folder = new URL('../migrations/', import.meta.url);
+    for (const file of readdirSync(folder)
+      .filter((f) => /^00(0[1-9]|10)_.*\.sql$/.test(f))
+      .sort()) {
+      db.exec(readFileSync(new URL(file, folder), 'utf8'));
+      db.prepare('INSERT INTO schema_migrations VALUES(?,?)').run(file.slice(0, -4), now);
+    }
+    db.exec('UPDATE settings SET polish_holidays=0');
+    db.prepare(
+      "INSERT INTO recurring_rules(id,text,unit,every,start_date,created_at,updated_at,reset_checks) VALUES(?,'Read','day',1,'2026-12-08',?,?,1)",
+    ).run(randomUUID(), now, now);
+    db.prepare(
+      "INSERT INTO todos(id,text,day,position,created_at,updated_at) VALUES(?,'Keep','2026-12-08','a0',?,?)",
+    ).run(randomUUID(), now, now);
+    expect(migrate(db).applied).toEqual(['0011_integrations']);
+    expect(db.prepare('SELECT * FROM settings').get()).toMatchObject({
+      polish_holidays: 0,
+      calendars: '[]',
+    });
+    expect(db.prepare('SELECT text,reset_checks FROM recurring_rules').get()).toEqual({
+      text: 'Read',
+      reset_checks: 1,
+    });
+    expect(db.prepare('SELECT text FROM todos').get()).toEqual({ text: 'Keep' });
+    expect(db.prepare('SELECT * FROM integrations').get()).toMatchObject({
+      agenda: null,
+      feed_hash: null,
+      mailbox_nonce: null,
+    });
     expect(db.pragma('foreign_key_check')).toEqual([]);
   } finally {
     db.close();

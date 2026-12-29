@@ -24,7 +24,14 @@ const schema = z.object({
   ALLOWED_EMAIL: optional(z.string().trim().pipe(z.email())),
   DEV_SIGN_IN: z.enum(['true', 'false']).default('false'),
   SESSION_TTL_DAYS: z.coerce.number().positive().default(90),
-  // Requests a minute one address may make while not signed in; 0 turns the limit off.
+  CALENDAR_FEED: z.enum(['true', 'false']).default('false'),
+  SMTP_HOST: optional(z.string().trim()),
+  SMTP_PORT: optional(z.coerce.number().int().min(1).max(65535)),
+  SMTP_FROM: optional(z.email()),
+  SMTP_USER: optional(z.string()),
+  SMTP_PASSWORD: optional(z.string()),
+  MAIL_DOMAIN: optional(z.hostname()),
+  MAIL_WEBHOOK_SECRET: optional(z.string().min(32)),
   LIST_SHARING: z.enum(['true', 'false']).optional(),
   RATE_LIMIT_PER_MINUTE: optional(z.coerce.number().int().min(0)),
 });
@@ -55,8 +62,15 @@ export interface Config {
   /** Sign in without a provider, as allowedEmail. Never in production. */
   devSignIn: boolean;
   sessionTtlMs: number;
-  /** Requests a minute one address may make while not signed in; null: any number. */
   listSharing: boolean;
+  calendarFeed: boolean;
+  smtp: {
+    host: string;
+    port: number;
+    from: string;
+    auth: { user: string; pass: string } | null;
+  } | null;
+  inbound: { domain: string; secret: string } | null;
   rateLimitPerMinute: number | null;
 }
 
@@ -93,7 +107,26 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     };
   }
 
+  if (
+    e.SMTP_HOST &&
+    (!e.ALLOWED_EMAIL || !e.SMTP_FROM || !publicUrl || !!e.SMTP_USER !== !!e.SMTP_PASSWORD)
+  )
+    throw new Error('SMTP requires ALLOWED_EMAIL, SMTP_FROM, PUBLIC_URL and paired credentials');
+  if (e.MAIL_DOMAIN && (!e.MAIL_WEBHOOK_SECRET || !e.ALLOWED_EMAIL))
+    throw new Error('MAIL_DOMAIN requires MAIL_WEBHOOK_SECRET and ALLOWED_EMAIL');
   const config: Config = {
+    calendarFeed: e.CALENDAR_FEED === 'true',
+    smtp: e.SMTP_HOST
+      ? {
+          host: e.SMTP_HOST,
+          port: e.SMTP_PORT ?? 587,
+          from: e.SMTP_FROM!,
+          auth: e.SMTP_USER ? { user: e.SMTP_USER, pass: e.SMTP_PASSWORD! } : null,
+        }
+      : null,
+    inbound: e.MAIL_DOMAIN
+      ? { domain: e.MAIL_DOMAIN.toLowerCase(), secret: e.MAIL_WEBHOOK_SECRET! }
+      : null,
     appEnv: e.APP_ENV,
     databasePath:
       e.DATABASE_PATH ??

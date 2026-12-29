@@ -1,5 +1,6 @@
 import { LanguagePicker } from './LanguagePicker.tsx';
-import { msg, unitName } from './i18n.ts';
+import { useHolidays } from './useHolidays.ts';
+import { msg, locale, unitName } from './i18n.ts';
 import type { ColumnCount, Settings, SettingsPatch, Size } from '@dayferry/domain';
 import { Check, Download, X } from 'lucide-react';
 import { useState, useEffect, useId, useRef, type ReactNode } from 'react';
@@ -31,6 +32,7 @@ export function PreferencesDrawer({
   onChange: (patch: SettingsPatch) => void;
   onClose: () => void;
 }) {
+  const holidays = useHolidays(true);
   const [remember, setRemember] = useState(
     () => localStorage.getItem('remember-checklists') === '1',
   );
@@ -137,6 +139,37 @@ export function PreferencesDrawer({
               checked={settings.polishHolidays ?? true}
               onChange={(polishHolidays) => onChange({ polishHolidays })}
             />
+            <details className="integration-fields">
+              <summary>{msg('Regional holidays')}</summary>
+              {holidays?.countries.map((country) => {
+                const selected = settings.calendars ?? [];
+                const current = selected.find((c) => c.split('.')[0] === country);
+                return (
+                  <label key={country}>
+                    {new Intl.DisplayNames([locale()], { type: 'region' }).of(country)}
+                    <select
+                      value={current ?? ''}
+                      onChange={(e) =>
+                        onChange({
+                          calendars: [
+                            ...selected.filter((c) => c !== current),
+                            e.target.value,
+                          ].filter(Boolean),
+                        })
+                      }
+                    >
+                      <option value="">{msg('Off')}</option>
+                      <option value={country}>{msg('National holidays')}</option>
+                      {Object.entries(holidays.regions[country]!).map(([id, name]) => (
+                        <option key={id} value={country + '.' + id}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              })}
+            </details>
             <small>
               {msg(
                 'Open a date and choose Day labels to add birthdays, anniversaries or custom labels.',

@@ -257,6 +257,7 @@ export interface Settings {
   showCompleted: boolean;
   ruledLines: boolean;
   polishHolidays: boolean;
+  calendars: string[];
   swipeTasks: boolean;
   bulletStyle: 'plain' | 'circle' | 'square' | 'indent';
   dayLabels: Record<string, DayLabel>;

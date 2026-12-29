@@ -145,3 +145,19 @@ projects just the list name, message, task titles and completion states.
 The standalone viewer bypasses the private board and offline snapshot.
 JSON exports omit shares. SQLite backups include them, so a restore may
 reactivate previously revoked links.
+
+## Integrations in 1.4
+
+Migration `0011_integrations` adds regional calendar choices to settings.
+The separate `integrations` row contains mail and calendar preferences, a mailbox
+nonce and a feed token hash. A server secret derives the reply address from the
+nonce. This keeps address rotation independent from calendar revocation.
+These routes are outside the MCP catalog.
+
+The [agenda worker](../apps/api/src/mail.ts) claims the local date in
+`agenda_runs` before SMTP. The incoming webhook writes a message ID hash in
+`incoming_mail` and creates tasks in one transaction, then publishes a board
+change. The [feed](../apps/api/src/feed.ts) projects missing occurrences from
+the rules without writing future tasks. Existing occurrences, even deleted or
+moved ones, take precedence. See [Integrations](integrations.md) for the
+gateway contract, limits and recovery behavior.

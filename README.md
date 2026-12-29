@@ -2,7 +2,7 @@
 
 **A self-hosted planner for one person, across all your devices.**
 
-[What’s new in 1.3](#new-in-13) · [Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md)
+[What’s new in 1.4](#new-in-14) · [Quick start](#quick-start) · [Self-hosting](docs/deployment.md) · [User guide](docs/guide.md)
 
 Each day gets a column. Drag a task to Friday, or leave it on today's list.
 If you don't finish it, Dayferry carries it forward automatically.
@@ -32,6 +32,59 @@ Keep development sign-in on your own machine.
 **Running on a server?** Follow the [self-hosting guide](docs/deployment.md) to set up
 Docker Compose with automatic HTTPS or use your own container host. Both options
 use persistent storage and limit Google sign-in to your email address.
+
+## New in 1.4
+
+### Save a link now, plan your day later
+
+Press **Q** on the board or bookmark `/capture`. On supported devices, install
+Dayferry and share a page from your browser. The link goes into **Notes**.
+Pick a date or an undated list like *Reading list*, then choose **Add task**.
+If you’re offline, Dayferry queues the task until you reconnect.
+
+Open **Account → Integrations → Daily agenda** to get your plan by email.
+The example below sends open tasks, including recurring ones, at 7:30 every
+weekday in the board’s time zone. Choose English or Polish, try
+**Send test email**, then **Save** your schedule.
+
+| Save an article to a list | Get a weekday agenda |
+| :---: | :---: |
+| ![Quick capture with a cover design article, a link in Notes and Reading list selected](docs/screenshots/quick-capture.png) | ![Daily agenda set for 7:30 AM in Warsaw, Monday through Friday, with notes and completed tasks excluded](docs/screenshots/daily-agenda.png) |
+
+### Add tasks by email or view them in your calendar
+
+**Email to task.** Choose **Create address** in Integrations. Send a message
+from your account to that address. The subject becomes today’s task and the
+body becomes its notes. To add several tasks, reply to your agenda with one
+task per line.
+
+**Calendar subscription.** Choose a date range and select
+**Create calendar link**. Copy the private URL before closing the panel and subscribe to it in
+your calendar app. Dated tasks appear as read-only, all-day events. Anyone
+with the link can see the selected data. Notes are off by default, and you
+can revoke the link at any time.
+
+Email and calendar subscriptions are **off by default**. The
+[integrations guide](docs/integrations.md) covers SMTP for outgoing mail,
+the gateway for incoming messages and the `CALENDAR_FEED` server setting.
+
+### See holidays across countries
+
+In **Preferences → Calendar → Regional holidays**, choose national or regional
+calendars for Canada, France, Germany, the UK and the US. You can keep Polish
+holidays enabled separately. The labels work offline and leave task dates
+unchanged.
+
+![Five days on the summer board with Canada Day on July 1 and US Independence Day on July 4 above the task lists](docs/screenshots/holiday-week.png)
+
+<details>
+<summary>See the email, calendar subscription and regional holiday settings on a phone</summary>
+
+| Email and calendar access | Regional calendars |
+| :---: | :---: |
+| ![Email to task and calendar subscription settings with a range from seven days ago to 90 days ahead](docs/screenshots/calendar-subscription.png) | ![Polish holidays enabled alongside US and Canadian national holidays, Scotland and Bavaria](docs/screenshots/regional-holidays.png) |
+
+</details>
 
 ## New in 1.3
 

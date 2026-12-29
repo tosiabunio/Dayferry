@@ -10,6 +10,7 @@ interface SettingsRow {
   show_completed: number;
   ruled_lines: number;
   polish_holidays: number;
+  calendars: string;
   swipe_tasks: number;
   bullet_style: Settings['bulletStyle'];
   day_labels: string;
@@ -31,6 +32,7 @@ export function getSettings(db: Db): Settings {
     showCompleted: row.show_completed === 1,
     ruledLines: row.ruled_lines === 1,
     polishHolidays: !!row.polish_holidays,
+    calendars: JSON.parse(row.calendars),
     swipeTasks: !!row.swipe_tasks,
     bulletStyle: row.bullet_style,
     dayLabels: JSON.parse(row.day_labels) as Settings['dayLabels'],
@@ -51,6 +53,7 @@ const COLUMNS: Record<keyof Settings, string> = {
   showCompleted: 'show_completed',
   ruledLines: 'ruled_lines',
   polishHolidays: 'polish_holidays',
+  calendars: 'calendars',
   swipeTasks: 'swipe_tasks',
   bulletStyle: 'bullet_style',
   dayLabels: 'day_labels',

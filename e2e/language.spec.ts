@@ -96,3 +96,20 @@ test('Polish task actions fit a narrow phone with list destinations', async ({ p
     await page.locator('.details__body').evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
 });
+
+test('Polish integrations and quick capture fit a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Zaloguj się do wersji testowej' }).click();
+  await page.getByRole('button', { name: 'Konto' }).click();
+  await page.getByRole('menuitem', { name: 'Integracje' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Integracje' });
+  await expect(drawer.getByText('Utwórz link do kalendarza')).toBeVisible();
+  expect(
+    await drawer.locator('.drawer__body').evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  await drawer.getByRole('button', { name: 'Dodaj zadanie', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Szybkie dodawanie' });
+  await expect(dialog.getByLabel('Tytuł zadania')).toBeFocused();
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

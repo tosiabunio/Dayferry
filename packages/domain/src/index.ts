@@ -6,5 +6,6 @@ export * from './recurrence.ts';
 export * from './text.ts';
 export * from './repeatText.ts';
 export * from './calendar.ts';
+export * from './integrations.ts';
 
 export * from './checklist.ts';

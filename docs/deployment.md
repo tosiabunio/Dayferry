@@ -158,6 +158,12 @@ schema change, use the previous code with its matching pre-upgrade backup.
 | App restarts repeatedly | Check `docker compose logs --tail=50 app`, the OAuth settings and write access to `/data`. |
 | Changes appear only after refreshing | Check proxy buffering and timeouts on `/api/events`. |
 
+## Optional integrations
+
+See [Integrations](integrations.md) for the SMTP, incoming gateway and
+calendar settings. Leave them unset to keep all three services off.
+Quick capture and holiday calendars work without any external services.
+
 ## Optional list sharing
 
 Public links are disabled by default in production. To allow the owner to share

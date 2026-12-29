@@ -75,6 +75,14 @@ for (const theme of ['dark', 'light'] as const) {
       await expectAccessible(page, 'AI agents');
       await page.keyboard.press('Escape');
 
+      await page.getByRole('button', { name: 'Account' }).click();
+      await page.getByRole('menuitem', { name: 'Integrations' }).click();
+      await expect(page.getByText('Create calendar link')).toBeVisible();
+      await expectAccessible(page, 'integrations');
+      await page.getByRole('button', { name: 'Add task', exact: true }).click();
+      await expectAccessible(page, 'quick capture');
+      await page.keyboard.press('Escape');
+
       // At the start of the text: the link further along takes its own clicks.
       await startEditing(row, /^Edit/);
       await row.getByRole('button', { name: /^Open/ }).click();

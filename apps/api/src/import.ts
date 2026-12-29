@@ -29,6 +29,7 @@ const fileSchema = z.strictObject({
   exportedAt: date,
   schemaVersion: z.string(),
   settings: settingsFields.required().extend({
+    calendars: settingsFields.shape.calendars.default([]),
     polishHolidays: z.boolean().default(true),
     swipeTasks: z.boolean().default(false),
     bulletStyle: settingsFields.shape.bulletStyle.default('plain'),
@@ -250,6 +251,7 @@ export async function importBackup(db: Db, body: unknown, apply: boolean, now: D
       '0007_calendar',
       '0008_highlights',
       '0009_images',
+      '0010_routines_and_shares',
     ].includes(file.schemaVersion)
   )
     throw badRequest('Unsupported backup version.');

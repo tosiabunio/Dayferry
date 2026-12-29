@@ -12,6 +12,7 @@ test('signing in, staying signed in across a reload, and signing out', async ({ 
     name: 'Dayferry',
     short_name: 'Dayferry',
     id: '/',
+    share_target: { action: '/capture', method: 'POST' },
   });
 
   await expect(page.getByRole('heading', { name: 'Dayferry' })).toBeVisible();
@@ -28,7 +29,7 @@ test('signing in, staying signed in across a reload, and signing out', async ({ 
   await page.getByRole('button', { name: 'Account' }).click();
   const menu = page.getByRole('menu');
   await expect(menu).toContainText('owner@example.com');
-  await expect(menu.getByText(/^Dayferry 1\.3\.\d{3,}$/)).toBeVisible();
+  await expect(menu.getByText(/^Dayferry 1\.4\.\d{3,}$/)).toBeVisible();
   await menu.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in for development' })).toBeVisible();
 

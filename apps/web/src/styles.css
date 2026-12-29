@@ -3223,3 +3223,78 @@ button.todo__marker:hover,
   max-height: 40dvh;
   overflow: auto;
 }
+
+.integration-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.integration-fields label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+}
+.integration-fields input:not([type='checkbox']),
+.integration-fields textarea,
+.integration-fields select {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  color: inherit;
+  background: var(--bg);
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.integration-fields input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+}
+.integration-fields summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.integrations fieldset {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 24px 0 0;
+  padding: 16px 0 0;
+}
+.integrations h3,
+.integrations legend {
+  font: 700 20px var(--font-heading);
+  text-transform: uppercase;
+  margin: 0;
+  padding: 0 10px 0 0;
+}
+.integrations small {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.integration-status:not(:empty) {
+  padding: 12px 24px;
+  color: var(--accent);
+}
+.delivery-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.delivery-days button {
+  font: inherit;
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 6px;
+  min-height: 40px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.delivery-days button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}

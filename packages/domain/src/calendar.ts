@@ -1,4 +1,5 @@
 import { addDays, dateOf, dateParts, daysInMonth, weekday, type CalendarDate } from './dates.ts';
+
 import type { Settings } from './api.ts';
 
 export interface DayLabel {
@@ -62,8 +63,15 @@ export function dayInfo(
   day: CalendarDate,
   settings: Settings | null,
   names = { birthday: 'Birthday', anniversary: 'Anniversary' },
+  regionalHoliday?: (day: string, code: string) => string | undefined,
 ) {
-  const holiday = settings?.polishHolidays ? polishHoliday(day) : undefined;
+  const holiday =
+    [
+      settings?.polishHolidays ? polishHoliday(day) : undefined,
+      ...(settings?.calendars ?? []).map((c) => regionalHoliday?.(day, c)),
+    ]
+      .filter(Boolean)
+      .join(' • ') || undefined;
   const weekend = weekday(day) === 0 || weekday(day) === 6;
   const labels = labelsOn(day, settings?.dayLabels);
   const titles = labels.map(([, label]) =>

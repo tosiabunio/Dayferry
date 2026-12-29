@@ -1,9 +1,9 @@
+import { useDayInfo } from './useHolidays.ts';
 import { FocusBar } from './FocusBar.tsx';
 
 import { msg, pack, unitName } from './i18n.ts';
 import {
   addDays,
-  dayInfo,
   labelsOn,
   todayIn,
   type CalendarDate,
@@ -18,6 +18,8 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Plug,
+  PlusCircle,
   Bot,
   CloudOff,
   RefreshCw,
@@ -46,6 +48,8 @@ import { BottomNav, type Screen } from './BottomNav.tsx';
 import { useConfirm } from './Confirm.tsx';
 import { BoardContext } from './context.ts';
 import { DateDialog } from './DateDialog.tsx';
+import { Capture, capturePending, closeCapture } from './Capture.tsx';
+import { IntegrationsDrawer } from './IntegrationsDrawer.tsx';
 import { AgentsDrawer } from './AgentsDrawer.tsx';
 import { SyncDrawer } from './SyncDrawer.tsx';
 import { TrashDrawer } from './TrashDrawer.tsx';
@@ -179,6 +183,8 @@ export function Board({
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const details = detailsId ? state.todos.get(detailsId) : undefined;
   const [searchOpen, setSearchOpen] = useState(false);
+  const [capture, setCapture] = useState(capturePending);
+  const [integrations, setIntegrations] = useState(false);
   const [agentsOpen, setAgentsOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
@@ -250,9 +256,10 @@ export function Board({
   const { drag, columnsEl, onPointerDown, onPointerMove, onPointerUp, onPointerCancel } =
     useBoardDrag(store, start, focus ? () => {} : goTo, focus ? () => {} : setScreen);
   const settings = state.settings;
+  const dayInfo = useDayInfo(settings);
   const calendarDays = days.map((day) => ({
     day,
-    info: dayInfo(day, settings, { birthday: msg('Birthday'), anniversary: msg('Anniversary') }),
+    info: dayInfo(day),
   }));
   const listsCollapsed = settings?.listsCollapsed ?? false;
 
@@ -363,6 +370,7 @@ export function Board({
         });
       if (key === 'g') return run(() => setCalendar({ day: start }));
       if (key === 'l') return run(toggleLists);
+      if (key === 'q') return run(() => setCapture(true));
       if (key === 'r') return run(() => setRulesOpen(true));
     };
   });
@@ -394,6 +402,12 @@ export function Board({
       icon: <RefreshCw size={16} aria-hidden="true" />,
       onSelect: () => setSyncOpen(true),
     },
+    {
+      label: msg('Quick capture'),
+      icon: <PlusCircle size={16} />,
+      onSelect: () => setCapture(true),
+    },
+    { label: msg('Integrations'), icon: <Plug size={16} />, onSelect: () => setIntegrations(true) },
     {
       label: msg('AI agents'),
       icon: <Bot size={16} aria-hidden="true" />,
@@ -723,6 +737,30 @@ export function Board({
             original={details?.day ?? null}
             onChoose={chooseDate}
             onClose={() => setCalendar(null)}
+          />
+        )}
+        {capture && settings && (
+          <Capture
+            today={state.today ?? todayIn(settings.timezone, new Date())}
+            lists={state.lists}
+            tabs={state.tabs ?? []}
+            onSave={(place, text, notes) => {
+              store.create(place, text, { notes });
+              store.toast({ kind: 'info', message: msg('Task added') });
+            }}
+            onClose={() => {
+              setCapture(false);
+              closeCapture();
+            }}
+          />
+        )}
+        {integrations && (
+          <IntegrationsDrawer
+            onClose={() => setIntegrations(false)}
+            onCapture={() => {
+              setIntegrations(false);
+              setCapture(true);
+            }}
           />
         )}
         {agentsOpen && <AgentsDrawer onClose={() => setAgentsOpen(false)} />}

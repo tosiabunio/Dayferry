@@ -5,12 +5,14 @@
   "version": "0.0.0",
   "type": "module",
   "exports": {
+    "./holidays": "./src/holidays.ts",
     ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "date-holidays": "^3.40.1",
     "fractional-indexing": "^4.0.0"
   }
 }

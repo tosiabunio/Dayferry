@@ -37,6 +37,17 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  // Shared text stays in a local fragment, never in a request URL.
+  if (request.method === 'POST' && request.url === self.location.origin + '/capture') {
+    event.respondWith(
+      request.formData().then((data) => {
+        const query = new self.URLSearchParams();
+        for (const key of ['title', 'text', 'url']) query.set(key, String(data.get(key) ?? ''));
+        return Response.redirect(self.location.origin + '/capture#' + query, 303);
+      }),
+    );
+    return;
+  }
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;

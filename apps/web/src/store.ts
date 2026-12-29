@@ -581,7 +581,7 @@ export class BoardStore {
     );
   }
   /** Bulk paste and duplicates keep literal titles, even those ending in a schedule. */
-  create(place: Place, rawText: string, literal?: { source?: Todo }): void {
+  create(place: Place, rawText: string, literal?: { source?: Todo; notes?: string }): void {
     const source = literal?.source;
     let text = normalizeText(rawText);
     if (!text) return;
@@ -608,7 +608,7 @@ export class BoardStore {
     this.putTodo({
       id,
       text,
-      notes: source?.notes ?? '',
+      notes: source?.notes ?? literal?.notes ?? '',
       ...(source ? { highlight: source.highlight ?? null } : {}),
       done: false,
       doneAt: null,
@@ -627,6 +627,7 @@ export class BoardStore {
         ...place,
         id,
         text,
+        ...(literal?.notes ? { notes: literal.notes } : {}),
         ...(source ? { notes: source.notes, highlight: source.highlight ?? null } : {}),
         ...(source?.imageIds?.length ? { copyImagesFrom: source.id } : {}),
       }),

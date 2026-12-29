@@ -1,7 +1,7 @@
+import { useDayInfo } from './useHolidays.ts';
 import { msg } from './i18n.ts';
 import {
   addDays,
-  dayInfo,
   type Settings,
   dateOf,
   dateParts,
@@ -40,6 +40,7 @@ export function DateDialog({
   onChoose: (day: CalendarDate) => void;
   onClose: () => void;
 }) {
+  const dayInfo = useDayInfo(settings);
   const ref = useModal();
   const [value, setValue] = useState(initial);
   const [month, setMonth] = useState(initial.slice(0, 7) + '-01');
@@ -107,10 +108,7 @@ export function DateDialog({
           )}
           {Array.from({ length: daysInMonth(year, m) }, (_, i) => {
             const day = addDays(month, i);
-            const info = dayInfo(day, settings, {
-              birthday: msg('Birthday'),
-              anniversary: msg('Anniversary'),
-            });
+            const info = dayInfo(day);
             return (
               <button
                 key={day}
@@ -147,14 +145,7 @@ export function DateDialog({
         </div>
         {allowed(value) && (
           <div className="calendar-labels">
-            <span aria-live="polite">
-              {
-                dayInfo(value, settings, {
-                  birthday: msg('Birthday'),
-                  anniversary: msg('Anniversary'),
-                }).summary
-              }
-            </span>
+            <span aria-live="polite">{dayInfo(value).summary}</span>
             {!moving && settings && (
               <button className="date-action" type="button" onClick={() => onLabels(value)}>
                 {msg('Day labels')}

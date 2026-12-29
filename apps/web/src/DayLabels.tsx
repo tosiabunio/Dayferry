@@ -1,5 +1,6 @@
+import { useDayInfo } from './useHolidays.ts';
 import { msg } from './i18n.ts';
-import { dayInfo, isCalendarDate, type DayLabel, type Settings } from '@dayferry/domain';
+import { isCalendarDate, type DayLabel, type Settings } from '@dayferry/domain';
 import { useState } from 'react';
 import { fullDate } from './days.ts';
 import { useModal } from './modal.ts';
@@ -22,8 +23,9 @@ export function DayLabels({
     anniversary: msg('Anniversary'),
   };
 
+  const dayInfo = useDayInfo(settings);
   const ref = useModal();
-  const info = dayInfo(day, settings);
+  const info = dayInfo(day);
   const [id, setId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(day);

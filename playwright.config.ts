@@ -25,6 +25,10 @@ export default defineConfig({
     timeout: 60_000,
     env: {
       APP_ENV: 'test',
+      CALENDAR_FEED: 'true',
+      SMTP_HOST: '',
+      MAIL_DOMAIN: '',
+      MAIL_WEBHOOK_SECRET: '',
       DEV_SIGN_IN: 'true',
       ALLOWED_EMAIL: 'owner@example.com',
       DATABASE_PATH: ':memory:',
