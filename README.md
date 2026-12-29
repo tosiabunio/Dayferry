@@ -35,38 +35,62 @@ use persistent storage and limit Google sign-in to your email address.
 
 ## New in 1.3
 
-**Edit checklists on the board.** Select **1/3** on *Review the cover* above.
-Choose **Add item**, type and press Enter to keep adding items. Use the pencil
-to rename or delete one. Drag its handle to reorder it, or focus the handle
-and press **Alt + ↑** or **Alt + ↓**. The parent task stays open.
-Preferences can remember expanded lists separately for the board and Focus mode.
+### Share a list without sharing your board
 
-**Reuse a plan.** Paste several lines into an empty task field and confirm
-to create independent tasks. Duplicate a task in details or a whole list
-from its **…** menu. Open notes or a repeating schedule from its icon.
-Recurring tasks can start each occurrence with unchecked items and bring
-forward notes from the previous occurrence.
+Planning a weekend away? Open **… → Share list** on *Groceries*, add a
+message and choose when the link expires. Select **Create link** and copy
+the URL before closing the dialog. Self-hosters can
+[enable list sharing](docs/deployment.md#optional-list-sharing) with `LIST_SHARING=true`.
 
-**Share a list.** If the host [enables sharing](docs/deployment.md#optional-list-sharing),
-open **… → Share list**. The recipient can read the list without an account.
-Task notes and images stay private. You can set an expiry and revoke the link.
+| What you set up | What the recipient sees |
+| :---: | :---: |
+| ![Share list dialog for Groceries with a weekend message and a one-week expiry](docs/screenshots/share.png) | ![Read-only grocery list showing the message and three completed items](docs/screenshots/shared-list.png) |
 
-<details>
-<summary>Preview the sharing options</summary>
+Anyone with the link can read the list without signing in. Reloading shows
+new task titles and updated checkmarks. Notes, images and other lists stay
+private. To stop sharing, reopen **Share list** and choose **Revoke link**.
+[How shared links work](docs/guide.md#sharing-an-undated-list)
 
-<img src="docs/screenshots/share.png" width="320" alt="Sharing a grocery list for a week with an optional message">
+### Edit a checklist or add several tasks
 
-</details>
+For steps that belong together, select **1/3** on *Review the cover*.
+Choose **Add item** and press **Enter** after each step. Use the pencil to
+rename or delete a step. Drag its handle to reorder it, or focus the handle
+and press **Alt + ↑** or **Alt + ↓**. Checking off a step leaves the parent
+task open. In Preferences, enable **Remember expanded checklists on this device**
+to keep separate views for the board and Focus mode.
 
-**Plan a focus session.** Link the timer to a task in Focus settings.
-Choose short and long breaks, track completed sessions or turn on automatic cycles.
+For tasks you want to schedule independently, paste 2 to 100 lines into an
+empty **Add a to-do** field and choose **Add tasks**. Each nonempty line
+becomes a task. Pasting `Call Nina every Tuesday` this way keeps the words
+in the title without creating a schedule.
 
-**Focus on today.** Press **F** or choose **Focus mode** from the toolbar.
-On a phone, open **Account → Focus mode**. Choose a background, hide completed
-tasks or start a timed session. Pick 15, 25, 45 or 60 minutes, or enter your
-own duration. Pause, resume or take a five-minute break when the timer ends. Press **Esc** to return to your previous view.
+| Rename a checklist item | Add three tasks from the clipboard |
+| :---: | :---: |
+| ![Editing the second step of Review the cover with save, cancel and delete controls](docs/screenshots/checklist-edit.png) | ![Confirmation before adding three separate tasks without repeating schedules](docs/screenshots/paste.png) |
 
-![Focus mode with a 25-minute timer linked to the outlined cover review task](docs/screenshots/focus.png)
+### Run a focus session
+
+Press **F** or choose **Account → Focus mode** on a phone. In **Focus settings**,
+pick a task to outline it and set your short and long breaks. Choose a work
+duration and press **Start**. With **Automatic cycles** enabled, the timer
+switches between work and breaks on its own. A long break follows every fourth
+session. Press **Esc** to return to the board while the timer keeps running.
+
+![Focus settings with Review the cover selected, automatic cycles enabled and a five-minute break after one completed session](docs/screenshots/focus.png)
+
+### Reuse a plan
+
+- **Copy a task or list.** Choose **Duplicate task** in details or **… → Duplicate list**.
+  Copies start open and keep their checklist progress. A copied list has no shared link.
+- **Start a routine with a fresh checklist.** Select the repeat icon, choose the
+  scope in **Edit series** and enable **Start each occurrence with unchecked items**.
+  The original template keeps its checks.
+- **Carry notes forward.** Select the note icon and select **Earlier occurrence**.
+  Append the earlier notes or replace the current text. Choose **Use notes for future occurrences**
+  to update the template. [Repeating tasks](docs/guide.md#repeating-tasks)
+
+## Organize your tasks
 
 **Keep images with the task.** Paste a picture, drop it on a note or select
 **Add image** on your phone. Open a thumbnail for a larger view. Attachments
@@ -78,13 +102,6 @@ require a connection. [SQLite backups](docs/backup.md) include all images.
 ![A cover review with an interactive checklist and two landscape sketches](docs/screenshots/notes.png)
 
 </details>
-
-**Manage recurring tasks.** When two occurrences land on the same day,
-see the original date and append notes from the earlier task. Skip one
-occurrence or clear the checkboxes in the recurring template.
-[Read the guide](docs/guide.md#focus-mode) for timer, attachment and offline behavior.
-
-## Organize your tasks
 
 **Highlight a task or a whole series.** Choose one of six colors with the
 highlighter beside a task. In the example above, the cover review is yellow
